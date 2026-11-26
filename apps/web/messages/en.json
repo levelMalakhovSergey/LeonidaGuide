@@ -1,0 +1,16 @@
+{
+  "meta": { "title": "Leonida Guide — GTA 6 guides", "description": "GTA 6 guides from the best short videos: money, cars, easter eggs, collectibles and a map." },
+  "nav": { "home": "Home", "map": "Map", "story": "Story", "guides": "Guides", "vehicles": "Vehicles", "characters": "Characters", "checklist": "100% checklist", "search": "Search", "menu": "Menu", "close": "Close", "allGuides": "All guides", "allChapters": "All chapters", "language": "Language" },
+  "home": { "title": "Everything GTA 6 in one place", "subtitle": "The best tricks from YouTube and TikTok, rewritten as clear step-by-step guides. No 10-minute intros.", "searchPlaceholder": "Try: how to get the Adder", "searchCta": "Search", "popular": "Popular searches", "latest": "Latest guides", "sections": "Sections", "story": "Story by chapter", "mapTitle": "Map of Leonida", "mapText": "Cars, easter eggs, cartel turf and collectibles on one filterable map.", "mapCta": "Open the map", "guidesCount": "{count, plural, one {# guide} other {# guides}}" },
+  "guide": { "steps": "How to do it", "source": "Source", "basedOn": "This guide is based on a video by", "watch": "Watch", "openOn": "Open on {platform}", "difficulty": "Difficulty", "diff1": "Easy", "diff2": "Medium", "diff3": "Hard", "time": "Time", "minutes": "{n} min", "chapter": "Chapter {n}", "related": "Related guides", "onMap": "Show on map", "outdated": "Report outdated guide", "outdatedThanks": "Thanks! We'll check this guide.", "views": "{n} views" },
+  "story": { "title": "Story", "subtitle": "Walkthrough by chapter. Mission names are hidden to avoid spoilers.", "showSpoilers": "Show spoilers", "hideSpoilers": "Hide spoilers", "missions": "Missions", "chapter": "Chapter {n}", "noGuide": "Guide coming soon", "prev": "Previous chapter", "next": "Next chapter" },
+  "map": { "title": "Map", "subtitle": "The interactive map arrives once the full game map is charted. This is a demo: toggle filters and tap the points.", "filters": "Show on map", "all": "All", "none": "Hide all", "openGuide": "Open guide", "noGuide": "No guide yet", "shown": "Points on map: {n}" },
+  "vehicles": { "title": "Vehicles", "subtitle": "Every car with its real-world inspiration and where to find it.", "class": "Class", "speed": "Top speed", "price": "Price", "like": "Inspired by", "guide": "How to get", "kmh": "{n} km/h" },
+  "characters": { "title": "Characters", "subtitle": "The protagonists and key people of Leonida." },
+  "checklist": { "title": "100% checklist", "subtitle": "Track your progress. It's saved in your browser, no account needed.", "progress": "Overall progress", "reset": "Reset", "of": "of {total}" },
+  "search": { "title": "Search", "placeholder": "What are you looking for?", "empty": "Nothing found for “{q}”. Try another word or browse a section.", "results": "{count, plural, one {# result} other {# results}}", "hint": "Start typing — search covers guide titles and descriptions." },
+  "guides": { "title": "Guides", "subtitle": "All guides by section." },
+  "footer": { "disclaimer": "Fan site. Not affiliated with Rockstar Games or Take-Two Interactive. Video creators are credited in every guide.", "demo": "Demo version: all data on this site is placeholder." },
+  "ad": { "label": "Ad space" },
+  "common": { "demo": "Demo data" }
+}

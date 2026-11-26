@@ -1,0 +1,126 @@
+# GTA 6 Wiki — гайды из коротких видео
+
+Фанатская вики по GTA 6 (аналог Fandom). Конвейер собирает короткие видео-гайды (YouTube Shorts, позже TikTok), Claude превращает их в структурированные посты (пошаговая инструкция + картинки + источник), админ одобряет — пост публикуется на сайте на трёх языках.
+
+Примеры постов: «Как получить Bugatti», «Как навсегда прокачать выносливость», «Где найти все коллекционные предметы в Vice City».
+
+## Ключевые решения (не менять без обсуждения)
+
+- **Модерация обязательна.** Ни один сгенерированный пост не публикуется автоматически. Статусы: `draft → approved → published` или `rejected`. Позже возможен автопостинг — закладывать флаг в конфиг, а не хардкод.
+- **Языки сайта:** `ru`, `en`, `pl`. Украинского нет. Каждый пост хранится в трёх переводах, Claude генерирует все три сразу.
+- **Без регистрации пользователей.** Единственная авторизация — вход админа в `/admin` (Supabase Auth, один или несколько email из allowlist).
+- **Источники:** MVP — только YouTube (официальный YouTube Data API v3). TikTok — фаза 2, только через официальный oEmbed по ссылке, без скрейпинга.
+- **Медиа и авторство:** видео не скачиваем и кадры из чужих видео не вырезаем. На странице поста — официальный embed плеера, превью из API, имя и ссылка на автора. Текст гайда пишется своими словами, а не копирует описание видео. Собственные скриншоты админ может загрузить вручную.
+- **Монетизации пока нет,** но в layout есть два боковых слота (`<AdSlot position="left|right" />`), которые сейчас рендерят пустые плейсхолдеры. Слоты скрываются на мобильных.
+- **Disclaimer в футере:** «Фанатский сайт, не связан с Rockstar Games и Take-Two Interactive».
+
+## Стек
+
+| Слой | Технология |
+|---|---|
+| Монорепо | pnpm workspaces + Turborepo |
+| Web | Next.js 15 (App Router, RSC), React 19, TypeScript strict |
+| Стили | Tailwind CSS v4, CSS-переменные для неоновой темы, shadcn/ui как база компонентов |
+| i18n | next-intl, маршруты `/[locale]/...` |
+| БД | Supabase (Postgres + Storage + Auth) |
+| ORM / миграции | Drizzle ORM + drizzle-kit |
+| Валидация | Zod (общие схемы в `packages/shared`) |
+| Поиск | Postgres full-text search (`tsvector` по каждому языку), позже pg_trgm |
+| Ingestion worker | Node 22 + TypeScript, запускается по cron (GitHub Actions; на будущее n8n как альтернатива) |
+| LLM | Claude API (`@anthropic-ai/sdk`), structured output через tool use + Zod |
+| Анимации (фаза 4) | Framer Motion, GSAP ScrollTrigger / Lenis для плавного скролла |
+| Карта (фаза 3) | Leaflet + `CRS.Simple` с тайлами карты игры, маркеры из БД |
+| Тесты | Vitest (unit), Playwright (e2e), MSW для моков внешних API |
+| Деплой | Vercel (web), Supabase cloud, GitHub Actions (worker cron) |
+
+## Структура
+
+```
+gta6-wiki/
+├── apps/
+│   ├── web/                 # Next.js: публичный сайт + /admin
+│   │   ├── app/[locale]/    # главная, /category/[slug], /guide/[slug], /search, /map (фаза 3)
+│   │   ├── app/admin/       # очередь модерации, редактор поста
+│   │   ├── components/      # ui/, layout/, guide/, ads/
+│   │   └── messages/        # ru.json, en.json, pl.json (строки интерфейса)
+│   └── worker/              # конвейер ingestion
+│       ├── sources/         # youtube.ts, tiktok-oembed.ts (фаза 2)
+│       ├── pipeline/        # fetch → dedupe → enrich → generate → save draft
+│       └── prompts/         # промпты для Claude (версионируются)
+├── packages/
+│   ├── db/                  # Drizzle-схема, миграции, клиент
+│   └── shared/              # Zod-схемы, типы, константы категорий
+└── .claude/agents/          # субагенты: designer, frontend-dev, backend-dev, qa-tester
+```
+
+## Навигация (утверждено для макета)
+
+Карта · Сюжет ▾ (главы 1…N) · Гайды ▾ (7 категорий) · Транспорт · Персонажи · Чек-лист 100% · поиск · переключатель RU/EN/PL.
+Рабочее название сайта — **Leonida Guide** (можно сменить). Макет на моковых данных лежит в `apps/web`, данные — `apps/web/lib/data.ts` (повторяют схему БД).
+Превью для хостинга: `scripts/make-preview.sh` (static export).
+
+## Модель данных (черновик)
+
+- `sources`: id, platform (`youtube` | `tiktok`), external_id (unique с platform), url, author_name, author_url, title, description, thumbnail_url, duration_sec, published_at, raw (jsonb), fetched_at, processed_at
+- `posts`: id, slug, category_id, status (`draft` | `approved` | `published` | `rejected`), cover_image_url, source_id, game_version, created_at, published_at, reviewed_by
+- `post_translations`: post_id, locale (`ru` | `en` | `pl`), title, summary, steps (jsonb: массив шагов `{text, image_url?}`), body_md, search_vector
+- `categories`: id, slug, icon, sort_order + `category_translations`
+- `tags`, `post_tags`
+- `map_locations` (фаза 3): id, post_id?, type, x, y, title_i18n (jsonb)
+
+## Категории
+
+`money` (деньги), `vehicles` (машины), `weapons` (оружие), `character` (прокачка персонажа), `missions` (миссии), `easter-eggs` (пасхалки), `collectibles` (коллекционные предметы). Список хранится в БД, а константы-слаги лежат в `packages/shared`.
+
+## Конвейер (worker)
+
+1. **Fetch:** YouTube Data API `search.list` по набору запросов/хештегов (`gta 6 how to get`, `#gta6tips`, `gta 6 money glitch`...), фильтр `videoDuration=short`, свежие видео. Беречь квоту (search = 100 единиц), кэшировать.
+2. **Dedupe:** пропускать уже известные `external_id`, а похожие гайды на одну тему (тот же автомобиль, тот же метод) склеивать в один пост с несколькими источниками.
+3. **Enrich:** `videos.list` для метаданных (описание, теги, главы). Источник расшифровки речи пока **не выбран**: у YouTube API субтитры чужих видео недоступны. Варианты: (a) только метаданные; (b) модель, которая принимает YouTube-URL как видео-вход; (c) другой вариант после обсуждения. Не использовать yt-dlp и неофициальные эндпоинты без явного решения владельца.
+4. **Generate:** Claude получает метаданные и возвращает строго по Zod-схеме: категорию, теги, `relevance` (гайд это или мусор), переводы ru/en/pl (title, summary, steps). Нерелевантное отбрасывается.
+5. **Save:** пост со статусом `draft` и ссылкой на источник появляется в очереди `/admin`.
+
+## Дизайн
+
+- Тёмный неон в духе Vice City: фон почти чёрный (`#0a0a12`), акценты — неоновый розовый (`#ff2a6d`), бирюзовый (`#05d9e8`), закатный оранжевый/фиолетовый градиент. Контраст текста не ниже WCAG AA.
+- Заголовки — выразительный display-шрифт, основной текст — читаемый sans. Шрифты должны поддерживать кириллицу и польские диакритики.
+- Фаза 1 — чистый, быстрый, адаптивный UI с минимальными анимациями. Фаза 4 — scroll-driven анимации и параллакс картинок с учётом `prefers-reduced-motion`.
+
+## Дорожная карта
+
+0. **Setup:** монорепо, Supabase, Drizzle-схема, CI (lint, typecheck, test).
+1. **MVP:** главная, страницы категорий и гайдов, поиск, i18n, AdSlot-плейсхолдеры, админка (очередь, редактирование, approve/reject), YouTube-конвейер, SEO (metadata, sitemap, hreflang, JSON-LD `HowTo`).
+2. **TikTok:** админ вставляет ссылку, oEmbed подтягивает автора и превью, дальше та же генерация. Пост может иметь несколько источников.
+3. **Карта:** Leaflet на изображении карты, маркеры коллекционных предметов и локаций, связь маркер ↔ гайд.
+4. **Анимации:** scroll-эффекты, плавные переходы картинок.
+5. **Монетизация:** реальные рекламные сети в AdSlot, согласие на cookies.
+
+## Соглашения
+
+- TypeScript strict, без `any`. Все внешние данные (API, LLM, формы) проходят через Zod.
+- Server Components по умолчанию, `"use client"` только там, где нужна интерактивность.
+- Секреты только в `.env.local` / GitHub Secrets: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Service role ключ никогда не попадает в клиентский бандл.
+- RLS в Supabase: аноним читает только `published`, писать может только service role и админ.
+- Строки интерфейса только через next-intl, без хардкода текста в компонентах.
+- Каждая фича идёт с тестами. Промпты лежат в файлах и версионируются, LLM-вызовы в тестах мокаются.
+- Коммиты в формате Conventional Commits.
+
+## Команды (после setup)
+
+```
+pnpm dev            # web + worker в dev-режиме
+pnpm build
+pnpm lint && pnpm typecheck
+pnpm test           # vitest
+pnpm test:e2e       # playwright
+pnpm db:generate    # drizzle-kit generate
+pnpm db:migrate
+pnpm worker:run     # один прогон конвейера локально
+```
+
+## Субагенты
+
+- `designer`: дизайн-система, макеты, неоновая тема, доступность.
+- `frontend-dev`: Next.js, компоненты, i18n, SEO, анимации.
+- `backend-dev`: БД, Supabase, worker, интеграции с YouTube/TikTok/Claude.
+- `qa-tester`: тест-планы, Vitest/Playwright, ревью на баги и регрессии.

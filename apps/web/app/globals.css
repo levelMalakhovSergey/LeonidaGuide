@@ -1,0 +1,90 @@
+/*
+  VOICE   — a night drive through Leonida: warm, loud signage on a dusk-violet ground.
+  IDEA    — the site behaves like a roadside atlas: signs, route markers, postcards.
+  PICTURE — an original sunset over the bay (striped sun, palms, skyline) in the hero.
+  COLOUR  — dusk #140a26 ground, sand #f7e9d4 text, flamingo #ff3f8e + aqua #2fe3e0 signage, sunset #ff8a3d for warmth.
+  TYPE    — Unbounded (wide, sign-like, Cyrillic + Polish) for headings, Manrope for reading.
+*/
+@import "tailwindcss";
+
+@theme {
+  --color-night: #140a26;
+  --color-night-2: #1c0f35;
+  --color-panel: #231442;
+  --color-line: #3b2766;
+  --color-sand: #f7e9d4;
+  --color-mist: #bfb0db;
+  --color-flamingo: #ff3f8e;
+  --color-sunset: #ff8a3d;
+  --color-aqua: #2fe3e0;
+  --color-palm: #5cf29a;
+  --font-display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-padding-top: 88px;
+}
+
+body {
+  background: var(--color-night);
+  color: var(--color-sand);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-aqua);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Neon sign treatment — used sparingly: wordmark and the hero headline only. */
+.neon-pink {
+  color: #ffe3ef;
+  text-shadow: 0 0 6px rgba(255, 63, 142, 0.9), 0 0 22px rgba(255, 63, 142, 0.55), 0 0 48px rgba(255, 63, 142, 0.3);
+}
+.neon-aqua {
+  color: #e2fffe;
+  text-shadow: 0 0 6px rgba(47, 227, 224, 0.9), 0 0 22px rgba(47, 227, 224, 0.5);
+}
+
+/* Road-sign card: flat panel, a 2px painted edge on hover instead of shadows everywhere. */
+.sign {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+a.sign:hover, a.sign:focus-visible {
+  border-color: var(--color-flamingo);
+  transform: translateY(-2px);
+}
+
+.spoiler {
+  filter: blur(7px);
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes sun-rise {
+  from { transform: translateY(40px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sun-rise {
+  animation: sun-rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
