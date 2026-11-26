@@ -120,7 +120,7 @@ export function MapExplorer() {
           <button type="button" onClick={() => setOn(new Set())} className="h-10 flex-1 rounded-lg border border-line text-sm hover:border-aqua">{tr("none")}</button>
         </div>
         <p role="status" className="text-sm text-mist">{tr("shown", { n: visible.length })}</p>
-        <ul className="hidden max-h-[300px] flex-col gap-1 overflow-y-auto lg:flex">
+        <ul className="nice-scroll hidden max-h-[300px] flex-col gap-1 overflow-y-auto pr-1 pb-6 [mask-image:linear-gradient(to_bottom,black_85%,transparent)] lg:flex">
           {visible.map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => focus(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-panel">
@@ -132,7 +132,11 @@ export function MapExplorer() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <div ref={box} className="leonida-map aspect-square w-full overflow-hidden rounded-2xl border border-line sm:aspect-[4/3]" />
+        {/* Outer box: React owns its classes; `isolate` keeps Leaflet's z-indexes (400–1000) below the header menus.
+            Inner div: owned by Leaflet only — React never re-renders its class, so Leaflet's own classes survive hot reloads. */}
+        <div className="isolate relative z-0 aspect-square w-full overflow-hidden rounded-2xl border border-line sm:aspect-[4/3]">
+          <div ref={box} className="leonida-map absolute inset-0" />
+        </div>
         <p className="text-sm text-mist">{tr("zoomHint")} {MAP.isDemo && <span className="text-sunset">{tr("demoImage")}</span>}</p>
         {debug && <p className="font-mono text-sm text-aqua">{debug}</p>}
       </div>
