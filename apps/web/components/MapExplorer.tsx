@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { guideBySlug, mapPoints, mapPointTypes, t, type MapPoint, type MapPointType } from "@/lib/data";
 import { gtadbUrl, places } from "@/lib/places";
+import { mapIconPaths, mapIconSvg } from "@/lib/map-icons";
 import { useFound } from "@/lib/found";
 import { MAP, gameToLatLng, latLngToGame } from "@/lib/map-config";
 import { regionBySlug, regions, type RegionSlug } from "@/lib/regions";
@@ -16,9 +17,21 @@ type Leaflet = typeof import("leaflet");
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 // 1×1 sea-coloured pixel for tiles outside the stored range.
+/** Basic objects (already on the in-game map) start hidden. */
+const DEFAULT_ON = mapPointTypes.filter((m) => m.group !== "basic").map((m) => m.type);
 /** Guide points first, then gtadb places. */
 const ALL: MapPoint[] = [...mapPoints, ...places];
 const SEA_TILE = "data:image/gif;base64,R0lGODlhAQABAPAAAC+QsAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==";
+
+function TypeIcon({ type, color }: { type: MapPointType; color: string }) {
+  return (
+    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border" style={{ color, borderColor: color, background: "#140a26" }}>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={mapIconPaths[type]} />
+      </svg>
+    </span>
+  );
+}
 
 export function MapExplorer() {
   const tr = useTranslations("map");
@@ -32,7 +45,7 @@ export function MapExplorer() {
   const markers = useRef<Map<string, Marker>>(new Map());
   const shapes = useRef<Map<RegionSlug, { polys: LPolygon[]; label: LTooltip }>>(new Map());
   const [ready, setReady] = useState(false);
-  const [on, setOn] = useState<Set<MapPointType>>(new Set(mapPointTypes.map((m) => m.type)));
+  const [on, setOn] = useState<Set<MapPointType>>(new Set(DEFAULT_ON));
   const [hideFound, setHideFound] = useState(false);
   const [region, setRegion] = useState<RegionSlug | null>(null);
   const [debug, setDebug] = useState<{ last?: string; poly: [number, number][] } | null>(null);
@@ -41,19 +54,23 @@ export function MapExplorer() {
   const typeName = (type: MapPointType) => t(mapPointTypes.find((m) => m.type === type)!.name, locale);
   const inRegion = (p: MapPoint) => !region || p.region === region;
   const visible = ALL.filter((p) => on.has(p.type) && inRegion(p) && !(hideFound && found.has(p.id)));
-  const foundInScope = ALL.filter((p) => inRegion(p) && found.has(p.id)).length;
-  const totalInScope = ALL.filter(inRegion).length;
+  const counted = (p: MapPoint) => inRegion(p) && (on.has(p.type) || DEFAULT_ON.includes(p.type));
+  const foundInScope = ALL.filter((p) => counted(p) && found.has(p.id)).length;
+  const totalInScope = ALL.filter(counted).length;
 
   // Latest values for Leaflet callbacks, which live outside React.
   const live = useRef({ found, toggleFound, region });
   live.current = { found, toggleFound, region };
 
-  const icon = (p: MapPoint, isFound: boolean) =>
-    L.current!.divIcon({
+  // Marker: dark badge with a neon ring and the type's own icon. Places (gtadb) are smaller and square.
+  const icon = (p: MapPoint, isFound: boolean) => {
+    const small = !!p.gtadb, size = small ? 24 : 30;
+    return L.current!.divIcon({
       className: "",
-      html: `<span class="pt${p.gtadb ? " pt-place" : ""}${isFound ? " pt-found" : ""}" style="--c:${color[p.type]}"></span>`,
-      iconSize: p.gtadb ? [16, 16] : [22, 22], iconAnchor: p.gtadb ? [8, 8] : [11, 11], popupAnchor: [0, -10], tooltipAnchor: [0, -10],
+      html: `<span class="pt${small ? " pt-place" : ""}${isFound ? " pt-found" : ""}" style="--c:${color[p.type]}">${mapIconSvg(p.type, small ? 13 : 16)}</span>`,
+      iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2], tooltipAnchor: [0, -size / 2],
     });
+  };
 
   const popupHtml = (p: MapPoint) => {
     const guide = p.guide ? guideBySlug(p.guide) : undefined;
@@ -61,7 +78,6 @@ export function MapExplorer() {
     const g = p.gtadb;
     const place = g ? `${g.area && g.named ? `<p class="lp-meta">${esc(g.area)}</p>` : ""}
       ${g.real ? `<p class="lp-meta"><span>${esc(tr("realWorld"))}:</span> ${esc(g.real)}</p>` : ""}
-      ${g.interior && p.type !== "interiors" ? `<p class="lp-meta lp-ok">${esc(tr("interior"))}</p>` : ""}
       <a class="lp-ext" href="${gtadbUrl(g.id)}" target="_blank" rel="noopener noreferrer">${esc(tr("openGtadb"))} ↗</a>` : "";
     return `<p class="lp-type" style="color:${color[p.type]}">${esc(typeName(p.type))}</p>
       <p class="lp-title">${esc(t(p.title, locale))}</p>
@@ -282,9 +298,28 @@ export function MapExplorer() {
             <p className="font-semibold">{tr("filters")}</p>
             <p className="text-sm text-palm">{tr("foundTotal", { found: foundInScope, total: totalInScope })}</p>
           </div>
-          {(["guides", "places"] as const).map((group) => (
+          {(["guides", "places", "basic"] as const).map((group) => (
             <div key={group} className="flex flex-col gap-2">
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-mist">{group === "guides" ? tr("groupGuides") : tr("groupPlaces")}</p>
+              {group === "basic" ? (
+                <div className="mt-1 flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-mist">{tr("groupBasic")}</p>
+                    {(() => {
+                      const basic = mapPointTypes.filter((m) => m.group === "basic").map((m) => m.type);
+                      const anyOn = basic.some((b) => on.has(b));
+                      return (
+                        <button type="button" className="text-xs font-semibold text-aqua hover:underline"
+                          onClick={() => setOn(new Set(anyOn ? [...on].filter((x) => !basic.includes(x)) : [...on, ...basic]))}>
+                          {anyOn ? tr("hideBasic") : tr("showBasic")}
+                        </button>
+                      );
+                    })()}
+                  </div>
+                  <p className="text-xs text-mist">{tr("basicHint")}</p>
+                </div>
+              ) : (
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-mist">{group === "guides" ? tr("groupGuides") : tr("groupPlaces")}</p>
+              )}
               {mapPointTypes.filter((m) => m.group === group).map((m) => {
                 const active = on.has(m.type);
                 const all = ALL.filter((p) => p.type === m.type && inRegion(p));
@@ -294,7 +329,7 @@ export function MapExplorer() {
                   <div key={m.type} className={`group flex h-11 items-center rounded-xl border transition-colors ${active ? "border-transparent bg-panel" : "border-line opacity-60"}`}>
                     <button type="button" aria-pressed={active} onClick={() => toggle(m.type)}
                       className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 pr-2 text-left text-sm font-semibold">
-                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: m.color }} />
+                      <TypeIcon type={m.type} color={m.color} />
                       <span className={`truncate ${active ? "" : "text-mist"}`}>{name}</span>
                       <span className="ml-auto whitespace-nowrap pl-2 text-xs text-mist">{tr("foundOf", { found: got, total: all.length })}</span>
                     </button>
@@ -309,7 +344,7 @@ export function MapExplorer() {
             </div>
           ))}
           <div className="flex gap-2">
-            <button type="button" onClick={() => setOn(new Set(mapPointTypes.map((m) => m.type)))} className="h-10 flex-1 rounded-lg border border-line text-sm hover:border-aqua">{tr("all")}</button>
+            <button type="button" onClick={() => setOn(new Set([...DEFAULT_ON, ...mapPointTypes.filter((m) => m.group === "basic" && on.has(m.type)).map((m) => m.type)]))} className="h-10 flex-1 rounded-lg border border-line text-sm hover:border-aqua">{tr("all")}</button>
             <button type="button" onClick={() => setOn(new Set())} className="h-10 flex-1 rounded-lg border border-line text-sm hover:border-aqua">{tr("none")}</button>
           </div>
           <label className="flex h-10 cursor-pointer items-center gap-3 rounded-lg px-1 text-sm">

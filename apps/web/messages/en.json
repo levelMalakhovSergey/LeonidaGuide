@@ -101,7 +101,11 @@
     "realWorld": "Real-world",
     "interior": "Enterable",
     "openGtadb": "More on gtadb.org",
-    "placesSource": "Places: GTADB.ORG (CC BY 4.0)"
+    "placesSource": "Places: GTADB.ORG (CC BY 4.0)",
+    "groupBasic": "Basic objects",
+    "basicHint": "Already on the in-game map, so hidden by default.",
+    "showBasic": "Show all",
+    "hideBasic": "Hide"
   },
   "vehicles": {
     "title": "Vehicles",

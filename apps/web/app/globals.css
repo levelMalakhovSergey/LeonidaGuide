@@ -140,17 +140,19 @@ a.sign:hover, a.sign:focus-visible {
 }
 .leonida-map .leaflet-control-attribution a { color: var(--color-aqua); }
 
-/* Map points: neon dot; found = dimmed with a check */
+/* Map points: dark badge, neon ring, type icon; found = dimmed with a green check badge */
 .leonida-map .pt {
-  display: block; width: 22px; height: 22px; border-radius: 999px;
-  background: var(--c); border: 3px solid #140a26; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent);
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%;
+  border-radius: 999px; background: #140a26; color: var(--c);
+  border: 2px solid var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 55%, transparent), 0 2px 4px rgba(0,0,0,.5);
   transition: transform 0.15s ease;
 }
-.leonida-map .leaflet-marker-icon:hover .pt, .leonida-map .leaflet-marker-icon:focus-visible .pt { transform: scale(1.2); }
-.leonida-map .pt-found { opacity: 0.55; position: relative; }
+.leonida-map .pt-place { border-radius: 7px; border-width: 1.5px; box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.leonida-map .leaflet-marker-icon:hover .pt, .leonida-map .leaflet-marker-icon:focus-visible .pt { transform: scale(1.18); }
+.leonida-map .pt-found { opacity: 0.6; }
 .leonida-map .pt-found::after {
-  content: "✓"; position: absolute; inset: 0; display: grid; place-items: center;
-  color: #140a26; font-size: 12px; font-weight: 900; line-height: 1;
+  content: "✓"; position: absolute; right: -5px; top: -5px; width: 14px; height: 14px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--color-palm); color: #140a26; font-size: 10px; font-weight: 900; line-height: 1;
 }
 /* Clusters */
 .leonida-map .cl {
@@ -167,8 +169,6 @@ a.sign:hover, a.sign:focus-visible {
 .leonida-map .lp-found.is-found { color: var(--color-palm); }
 
 /* gtadb places: smaller rounded-square dots so guide points stand out */
-.leonida-map .pt-place { width: 16px; height: 16px; border-radius: 5px; border-width: 2px; box-shadow: none; }
-.leonida-map .pt-place.pt-found::after { font-size: 9px; }
 .leonida-map .lp-meta { margin: 0 0 4px; font-size: 13px; color: var(--color-mist); }
 .leonida-map .lp-meta span { color: var(--color-sand); }
 .leonida-map .lp-ok { color: var(--color-palm); }

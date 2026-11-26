@@ -101,7 +101,11 @@
     "realWorld": "Pierwowzór",
     "interior": "Można wejść do środka",
     "openGtadb": "Więcej na gtadb.org",
-    "placesSource": "Miejsca: GTADB.ORG (CC BY 4.0)"
+    "placesSource": "Miejsca: GTADB.ORG (CC BY 4.0)",
+    "groupBasic": "Obiekty podstawowe",
+    "basicHint": "Są na mapie w grze, więc domyślnie ukryte.",
+    "showBasic": "Pokaż wszystkie",
+    "hideBasic": "Ukryj"
   },
   "vehicles": {
     "title": "Pojazdy",

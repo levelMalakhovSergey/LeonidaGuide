@@ -15,16 +15,19 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else "landmarks.json"
 REGIONS = os.path.join(ROOT, "apps/web/lib/regions-geo.json")
 OUT = os.path.join(ROOT, "apps/web/lib/places.json")
 
+# Principle: by default our map shows only what the in-game map does NOT (landmarks & hotels with their
+# real-world prototypes). "Basic" objects the game already marks — services, shops, transport, enterable
+# buildings, nature — are imported too, but the site keeps them hidden until the visitor turns them on.
 SKIP = {"demolished", "closed", "unconfirmed", "//may-not-exist", "construction", "//todo"}
-# First matching group wins (order = priority).
+# First matching group wins (order = priority). Output types must match PlaceType in apps/web/lib/data.ts.
 TYPES = [
     ("services",  {"#guns", "#modshop", "#pay'n'spray", "#hospital", "#police", "#safehouse", "#fence"}),
     ("shops",     {"#clothes", "#hair", "#tattoo", "#electronics", "#supermarket", "#gas", "#vendor", "#food", "#bar",
                    "#cafe", "#mall", "retail", "restaurant"}),
-    ("hotels",    {"hotel"}),
-    ("sights",    {"landmark", "#landmark", "#curiosity", "leisure", "public", "government", "events", "natural",
-                   "#tennis", "#racetrack"}),
     ("transport", {"transportation", "#bus", "#train", "#metro", "#metromover", "#airport", "#marina"}),
+    ("hotels",    {"hotel"}),
+    ("sights",    {"landmark", "#landmark", "#curiosity", "leisure", "public", "government", "events", "#tennis", "#racetrack"}),
+    ("nature",    {"natural"}),
     ("interiors", {"enterable"}),
 ]
 

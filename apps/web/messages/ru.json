@@ -101,7 +101,11 @@
     "realWorld": "Прототип",
     "interior": "Можно зайти внутрь",
     "openGtadb": "Подробнее на gtadb.org",
-    "placesSource": "Места: GTADB.ORG (CC BY 4.0)"
+    "placesSource": "Места: GTADB.ORG (CC BY 4.0)",
+    "groupBasic": "Базовые объекты",
+    "basicHint": "Есть на карте в игре, поэтому скрыты по умолчанию.",
+    "showBasic": "Показать все",
+    "hideBasic": "Скрыть"
   },
   "vehicles": {
     "title": "Транспорт",

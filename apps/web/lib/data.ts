@@ -247,22 +247,25 @@ export const chapters: Chapter[] = [
 ];
 
 export type GuidePointType = "vehicles" | "easter-eggs" | "gangs" | "collectibles" | "weapons" | "money";
-/** Places imported from gtadb.org (CC BY 4.0) — see lib/places.ts. */
-export type PlaceType = "services" | "shops" | "hotels" | "sights" | "transport" | "interiors";
+/** Places imported from gtadb.org (CC BY 4.0) — see lib/places.ts. Groups: places (not on the in-game map) and basic (hidden by default). */
+export type PlaceType = "sights" | "hotels" | "services" | "shops" | "transport" | "interiors" | "nature";
 export type MapPointType = GuidePointType | PlaceType;
-export const mapPointTypes: { type: MapPointType; group: "guides" | "places"; color: string; name: L }[] = [
+/** "basic" = objects the in-game map already shows: available, but hidden until the visitor turns them on. */
+export type MapGroup = "guides" | "places" | "basic";
+export const mapPointTypes: { type: MapPointType; group: MapGroup; color: string; name: L }[] = [
   { type: "vehicles", group: "guides", color: "#ff8a3d", name: { ru: "Машины", en: "Vehicles", pl: "Pojazdy" } },
   { type: "easter-eggs", group: "guides", color: "#b48cff", name: { ru: "Пасхалки", en: "Easter eggs", pl: "Easter eggi" } },
-  { type: "gangs", group: "guides", color: "#ff3f8e", name: { ru: "Картели и банды", en: "Cartels and gangs", pl: "Kartele i gangi" } },
+  { type: "gangs", group: "guides", color: "#ff3f8e", name: { ru: "Банды", en: "Gangs", pl: "Gangi" } },
   { type: "collectibles", group: "guides", color: "#7ee8fa", name: { ru: "Коллекции", en: "Collectibles", pl: "Znajdźki" } },
   { type: "weapons", group: "guides", color: "#ffd166", name: { ru: "Оружие", en: "Weapons", pl: "Broń" } },
   { type: "money", group: "guides", color: "#5cf29a", name: { ru: "Заработок", en: "Money", pl: "Zarobek" } },
-  { type: "services", group: "places", color: "#ff6b6b", name: { ru: "Сервисы", en: "Services", pl: "Usługi" } },
-  { type: "shops", group: "places", color: "#f49cff", name: { ru: "Магазины и еда", en: "Shops and food", pl: "Sklepy i jedzenie" } },
   { type: "hotels", group: "places", color: "#ffe3a3", name: { ru: "Отели", en: "Hotels", pl: "Hotele" } },
-  { type: "sights", group: "places", color: "#9be7ff", name: { ru: "Ориентиры", en: "Landmarks", pl: "Atrakcje" } },
-  { type: "transport", group: "places", color: "#c9c3e6", name: { ru: "Транспорт", en: "Transport", pl: "Transport" } },
-  { type: "interiors", group: "places", color: "#7cf0c8", name: { ru: "Интерьеры", en: "Interiors", pl: "Wnętrza" } },
+  { type: "sights", group: "places", color: "#9be7ff", name: { ru: "Прототипы", en: "Real-world", pl: "Pierwowzory" } },
+  { type: "services", group: "basic", color: "#ff6b6b", name: { ru: "Сервисы", en: "Services", pl: "Usługi" } },
+  { type: "shops", group: "basic", color: "#f49cff", name: { ru: "Магазины", en: "Shops", pl: "Sklepy" } },
+  { type: "transport", group: "basic", color: "#c9c3e6", name: { ru: "Транспорт", en: "Transport", pl: "Transport" } },
+  { type: "interiors", group: "basic", color: "#7cf0c8", name: { ru: "Интерьеры", en: "Interiors", pl: "Wnętrza" } },
+  { type: "nature", group: "basic", color: "#8fd694", name: { ru: "Природа", en: "Nature", pl: "Przyroda" } },
 ];
 
 /** x/y are GTA VI game coordinates in meters (same system as gtadb.org; y grows north). */
