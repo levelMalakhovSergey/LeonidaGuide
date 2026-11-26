@@ -87,7 +87,15 @@
     "allRegions": "All of Leonida",
     "regions": "Regions",
     "credit": "Map & regions",
-    "pointsIn": "Points in region: {n}"
+    "pointsIn": "Points in region: {n}",
+    "markFound": "Mark as found",
+    "found": "Found",
+    "unmark": "undo",
+    "hideFound": "Hide found",
+    "only": "Only",
+    "onlyLabel": "Show only “{name}”",
+    "foundOf": "{found} of {total}",
+    "foundTotal": "Found: {found} of {total}"
   },
   "vehicles": {
     "title": "Vehicles",

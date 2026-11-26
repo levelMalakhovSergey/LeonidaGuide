@@ -87,7 +87,15 @@
     "allRegions": "Вся Леонида",
     "regions": "Районы",
     "credit": "Карта и районы",
-    "pointsIn": "Точек в районе: {n}"
+    "pointsIn": "Точек в районе: {n}",
+    "markFound": "Отметить как найденное",
+    "found": "Найдено",
+    "unmark": "снять",
+    "hideFound": "Скрыть найденное",
+    "only": "Только",
+    "onlyLabel": "Показать только «{name}»",
+    "foundOf": "{found} из {total}",
+    "foundTotal": "Найдено: {found} из {total}"
   },
   "vehicles": {
     "title": "Транспорт",

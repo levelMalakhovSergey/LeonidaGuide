@@ -139,3 +139,29 @@ a.sign:hover, a.sign:focus-visible {
   background: rgba(20, 10, 38, 0.75); color: var(--color-mist); font-size: 11px; border-radius: 8px 0 0 0; padding: 2px 8px;
 }
 .leonida-map .leaflet-control-attribution a { color: var(--color-aqua); }
+
+/* Map points: neon dot; found = dimmed with a check */
+.leonida-map .pt {
+  display: block; width: 22px; height: 22px; border-radius: 999px;
+  background: var(--c); border: 3px solid #140a26; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent);
+  transition: transform 0.15s ease;
+}
+.leonida-map .leaflet-marker-icon:hover .pt, .leonida-map .leaflet-marker-icon:focus-visible .pt { transform: scale(1.2); }
+.leonida-map .pt-found { opacity: 0.55; position: relative; }
+.leonida-map .pt-found::after {
+  content: "✓"; position: absolute; inset: 0; display: grid; place-items: center;
+  color: #140a26; font-size: 12px; font-weight: 900; line-height: 1;
+}
+/* Clusters */
+.leonida-map .cl {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 999px;
+  background: rgba(20, 10, 38, 0.88); color: var(--color-sand); border: 2px solid var(--color-flamingo);
+  box-shadow: 0 0 10px rgba(255, 63, 142, 0.45); font-family: var(--font-display); font-weight: 700; font-size: 13px;
+}
+.leonida-map .leaflet-cluster-anim .leaflet-marker-icon { transition: transform 0.3s ease-out, opacity 0.3s ease-in; }
+.leonida-map .lp-found {
+  display: block; margin-top: 8px; padding: 6px 10px; border-radius: 8px; width: 100%; text-align: left;
+  background: var(--color-panel); color: var(--color-sand); border: 1px solid var(--color-line); font: inherit; font-size: 14px; cursor: pointer;
+}
+.leonida-map .lp-found:hover { border-color: var(--color-palm); }
+.leonida-map .lp-found.is-found { color: var(--color-palm); }

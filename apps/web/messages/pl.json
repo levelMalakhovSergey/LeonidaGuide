@@ -87,7 +87,15 @@
     "allRegions": "Cała Leonida",
     "regions": "Regiony",
     "credit": "Mapa i regiony",
-    "pointsIn": "Punktów w regionie: {n}"
+    "pointsIn": "Punktów w regionie: {n}",
+    "markFound": "Oznacz jako znalezione",
+    "found": "Znalezione",
+    "unmark": "cofnij",
+    "hideFound": "Ukryj znalezione",
+    "only": "Tylko",
+    "onlyLabel": "Pokaż tylko „{name}”",
+    "foundOf": "{found} z {total}",
+    "foundTotal": "Znalezione: {found} z {total}"
   },
   "vehicles": {
     "title": "Pojazdy",
