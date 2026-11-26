@@ -19,6 +19,7 @@ export function Footer() {
           <Link href="/guides" className="hover:text-aqua">{n("guides")}</Link>
           <Link href="/vehicles" className="hover:text-aqua">{n("vehicles")}</Link>
           <Link href="/characters" className="hover:text-aqua">{n("characters")}</Link>
+          <Link href="/music" className="hover:text-aqua">{n("music")}</Link>
           <Link href="/checklist" className="hover:text-aqua">{n("checklist")}</Link>
         </nav>
       </div>

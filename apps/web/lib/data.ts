@@ -6,7 +6,7 @@ export type L = Record<Locale, string>;
 export const t = (v: L, locale: string) => v[locale as Locale] ?? v.ru;
 
 export type CategorySlug =
-  | "money" | "vehicles" | "weapons" | "character" | "missions" | "easter-eggs" | "collectibles";
+  | "money" | "vehicles" | "clubs" | "business" | "weapons" | "character" | "missions" | "easter-eggs" | "collectibles";
 
 export type Category = { slug: CategorySlug; name: L; blurb: L; hue: [string, string] };
 
@@ -17,6 +17,12 @@ export const categories: Category[] = [
   { slug: "vehicles", hue: ["#ff8a3d", "#c2365a"],
     name: { ru: "Транспорт", en: "Vehicles", pl: "Pojazdy" },
     blurb: { ru: "Редкие машины, лодки, тюнинг", en: "Rare cars, boats, tuning", pl: "Rzadkie auta, łodzie, tuning" } },
+  { slug: "clubs", hue: ["#ff6ad5", "#6b2399"],
+    name: { ru: "Клубы", en: "Clubs", pl: "Kluby" },
+    blurb: { ru: "Ночные клубы и недвижимость", en: "Nightclubs and properties", pl: "Kluby nocne i nieruchomości" } },
+  { slug: "business", hue: ["#c6ff4d", "#3f6b12"],
+    name: { ru: "Нелегальный бизнес", en: "Illegal business", pl: "Nielegalny biznes" },
+    blurb: { ru: "Контрабанда и тёмные схемы", en: "Smuggling and shady deals", pl: "Przemyt i ciemne interesy" } },
   { slug: "weapons", hue: ["#ff3f8e", "#7a1f6b"],
     name: { ru: "Оружие", en: "Weapons", pl: "Broń" },
     blurb: { ru: "Где найти и как улучшить", en: "Where to find and upgrade", pl: "Gdzie znaleźć i ulepszyć" } },
@@ -42,7 +48,17 @@ export type Source = {
   handle: string;
   views: number;
   url: string;
+  /** YouTube video id or TikTok video id. Thumbnails/embeds are built from it. */
+  videoId?: string;
+  /** TikTok has no predictable thumbnail URL — the worker stores the one from oEmbed here. */
+  thumbnail?: string;
 };
+
+export type GuideImage = { src: string; alt: L; credit?: string };
+
+/** Preview image for cards: YouTube thumbnail if the guide has one. */
+export const sourceThumb = (s: Source) =>
+  s.thumbnail ?? (s.platform === "youtube" && s.videoId ? `https://i.ytimg.com/vi/${s.videoId}/hqdefault.jpg` : undefined);
 
 export type Guide = {
   slug: string;
@@ -54,19 +70,25 @@ export type Guide = {
   minutes: number;
   chapter?: number;
   mapPoint?: string;
+  /** Vehicle featured in the guide — its photo and specs are shown in the article. */
+  vehicle?: string;
+  images?: GuideImage[];
   publishedAt: string;
   sources: Source[];
 };
 
-const yt = (author: string, handle: string, views: number): Source =>
-  ({ platform: "youtube", author, handle, views, url: "https://www.youtube.com/" });
+const yt = (author: string, handle: string, views: number, videoId?: string): Source =>
+  ({ platform: "youtube", author, handle, views, videoId, url: videoId ? `https://www.youtube.com/watch?v=${videoId}` : "https://www.youtube.com/" });
+// Demo only: the official trailers stand in for real guide videos until the pipeline fills real ones.
+const TRAILER_1 = "QdBZY2fkU-0";
+const TRAILER_2 = "VQRLujxTm3c";
 const tt = (author: string, handle: string, views: number): Source =>
   ({ platform: "tiktok", author, handle, views, url: "https://www.tiktok.com/" });
 
 export const guides: Guide[] = [
   {
-    slug: "truffade-adder", category: "vehicles", difficulty: 3, minutes: 25, chapter: 2, mapPoint: "v1",
-    publishedAt: "2026-11-25", sources: [yt("Vice Tips Daily", "@vicetipsdaily", 412000), tt("leonida.lab", "@leonida.lab", 1200000)],
+    slug: "truffade-adder", category: "vehicles", difficulty: 3, minutes: 25, chapter: 2, mapPoint: "v1", vehicle: "truffade-adder",
+    publishedAt: "2026-11-25", sources: [yt("Rockstar Games", "@RockstarGames", 412000, TRAILER_1), tt("leonida.lab", "@leonida.lab", 1200000)],
     title: { ru: "Как получить Truffade Adder (аналог Bugatti)", en: "How to get the Truffade Adder (the Bugatti)", pl: "Jak zdobyć Truffade Adder (odpowiednik Bugatti)" },
     summary: { ru: "Самый быстрый гиперкар в игре можно забрать бесплатно после второй главы — если знать, где стоит фура.", en: "The fastest hypercar in the game is free after chapter 2 — if you know where the truck parks.", pl: "Najszybszy hipersamochód w grze możesz zdobyć za darmo po 2. rozdziale — jeśli wiesz, gdzie stoi ciężarówka." },
     steps: [
@@ -89,7 +111,7 @@ export const guides: Guide[] = [
   },
   {
     slug: "boat-deliveries", category: "money", difficulty: 2, minutes: 40, chapter: 3, mapPoint: "m1",
-    publishedAt: "2026-11-23", sources: [yt("Leonida Money", "@leonidamoney", 233000)],
+    publishedAt: "2026-11-23", sources: [yt("Rockstar Games", "@RockstarGames", 233000, TRAILER_2)],
     title: { ru: "Быстрые деньги: доставка лодок на Leonida Keys", en: "Fast money: boat deliveries in Leonida Keys", pl: "Szybka kasa: dostawy łodzi na Leonida Keys" },
     summary: { ru: "Около $60 000 в час без риска — работа на пристани открывается после третьей главы.", en: "About $60,000 an hour with no risk — the marina job unlocks after chapter 3.", pl: "Około 60 000 $ na godzinę bez ryzyka — praca w przystani odblokowuje się po 3. rozdziale." },
     steps: [
@@ -155,7 +177,7 @@ export const guides: Guide[] = [
     ],
   },
   {
-    slug: "free-banshee", category: "vehicles", difficulty: 1, minutes: 10, mapPoint: "v2",
+    slug: "free-banshee", category: "vehicles", difficulty: 1, minutes: 10, mapPoint: "v2", vehicle: "bravado-banshee",
     publishedAt: "2026-11-19", sources: [tt("carspotter.vi", "@carspotter.vi", 310000)],
     title: { ru: "Bravado Banshee бесплатно в Port Gellhorn", en: "Free Bravado Banshee in Port Gellhorn", pl: "Darmowe Bravado Banshee w Port Gellhorn" },
     summary: { ru: "Спорткар стоит у мотеля каждую субботу по игровому календарю.", en: "The sports car is parked at the motel every in-game Saturday.", pl: "Sportowe auto stoi przy motelu w każdą sobotę w kalendarzu gry." },
@@ -174,6 +196,29 @@ export const guides: Guide[] = [
       { ru: "Перед миссией «Высокий прилив» купите акции Bawsaq: VCM.", en: "Before the High Tide mission, buy Bawsaq: VCM shares.", pl: "Przed misją High Tide kup akcje Bawsaq: VCM." },
       { ru: "Пройдите миссию и подождите два игровых дня.", en: "Finish the mission and wait two in-game days.", pl: "Ukończ misję i odczekaj dwa dni w grze." },
       { ru: "Продавайте при росте от 60% — дальше курс падает.", en: "Sell once up 60% — the price drops after that.", pl: "Sprzedaj przy wzroście o 60% — potem kurs spada." },
+    ],
+  },
+  {
+    slug: "nightclub-buy", category: "clubs", difficulty: 2, minutes: 30, chapter: 4, mapPoint: "b1",
+    publishedAt: "2026-11-25", sources: [tt("vicenights", "@vicenights", 680000)],
+    title: { ru: "Как купить ночной клуб и выйти в плюс", en: "How to buy a nightclub and turn a profit", pl: "Jak kupić klub nocny i wyjść na plus" },
+    summary: { ru: "Самый дешёвый клуб окупается за неделю игрового времени, если нанять правильного диджея.", en: "The cheapest club pays for itself in an in-game week if you hire the right DJ.", pl: "Najtańszy klub zwraca się w tydzień gry, jeśli zatrudnisz właściwego DJ-a." },
+    steps: [
+      { ru: "Откройте риелторское приложение в телефоне после четвёртой главы.", en: "Open the real estate app on your phone after chapter 4.", pl: "Otwórz aplikację nieruchomości w telefonie po 4. rozdziale." },
+      { ru: "Купите клуб в районе Little Cuba — он дешевле остальных.", en: "Buy the club in Little Cuba — it's the cheapest.", pl: "Kup klub w Little Cuba — jest najtańszy." },
+      { ru: "Наймите диджея с самым высоким рейтингом популярности.", en: "Hire the DJ with the highest popularity rating.", pl: "Zatrudnij DJ-a z najwyższą popularnością." },
+      { ru: "Забирайте выручку из сейфа каждые 2 игровых дня, иначе она перестаёт копиться.", en: "Collect the safe every 2 in-game days or it stops filling.", pl: "Opróżniaj sejf co 2 dni gry, inaczej przestaje się zapełniać." },
+    ],
+  },
+  {
+    slug: "smuggling-run", category: "business", difficulty: 3, minutes: 45, chapter: 3, mapPoint: "b2",
+    publishedAt: "2026-11-24", sources: [yt("Keys Runner", "@keysrunner", 145000)],
+    title: { ru: "Контрабанда через Keys: маршрут без погонь", en: "Smuggling through the Keys: a chase-free route", pl: "Przemyt przez Keys: trasa bez pościgów" },
+    summary: { ru: "Лодочный маршрут, на котором береговая охрана почти не патрулирует.", en: "A boat route the coast guard barely patrols.", pl: "Trasa łodzią, której straż przybrzeżna prawie nie patroluje." },
+    steps: [
+      { ru: "Возьмите заказ у Брайана на пристани после третьей главы.", en: "Take the job from Brian at the marina after chapter 3.", pl: "Weź zlecenie od Briana w przystani po 3. rozdziale." },
+      { ru: "Плывите вдоль южных островов, а не через открытое море.", en: "Hug the southern islands instead of crossing open water.", pl: "Płyń wzdłuż południowych wysp, nie przez otwarte morze." },
+      { ru: "Выключите фары лодки, когда видите прожектор на горизонте.", en: "Kill the boat lights when you see a searchlight on the horizon.", pl: "Zgaś światła łodzi, gdy widzisz reflektor na horyzoncie." },
     ],
   },
 ];
@@ -223,17 +268,24 @@ export const mapPoints: MapPoint[] = [
   { id: "k2", type: "collectibles", x: 520, y: 600, title: { ru: "Фламинго-статуэтка", en: "Flamingo figurine", pl: "Figurka flaminga" } },
   { id: "w1", type: "weapons", x: 470, y: 560, title: { ru: "Дробовик в хижине", en: "Shack shotgun", pl: "Strzelba w chacie" }, guide: "free-shotgun" },
   { id: "c2", type: "money", x: 770, y: 520, title: { ru: "Пробежка Ocean Drive", en: "Ocean Drive jog", pl: "Bieg Ocean Drive" }, guide: "max-stamina" },
+  { id: "b1", type: "money", x: 720, y: 600, title: { ru: "Клуб в Little Cuba", en: "Little Cuba club", pl: "Klub w Little Cuba" }, guide: "nightclub-buy" },
+  { id: "b2", type: "gangs", x: 380, y: 900, title: { ru: "Пристань Брайана", en: "Brian's marina", pl: "Przystań Briana" }, guide: "smuggling-run" },
   { id: "m1", type: "money", x: 460, y: 880, title: { ru: "Пристань Duck Key", en: "Duck Key marina", pl: "Przystań Duck Key" }, guide: "boat-deliveries" },
 ];
 
-export type Vehicle = { slug: string; name: string; like: string; klass: L; speed: number; price: number; guide?: string };
+export type Vehicle = {
+  slug: string; name: string; like: string; klass: L; speed: number; price: number; guide?: string;
+  kind: "car" | "bike" | "boat"; color: string;
+  /** Path or URL of a real screenshot. Until it exists, a drawn silhouette is shown. */
+  photo?: string; photoCredit?: string;
+};
 export const vehicles: Vehicle[] = [
-  { slug: "truffade-adder", name: "Truffade Adder", like: "Bugatti", klass: { ru: "Гиперкар", en: "Hypercar", pl: "Hipersamochód" }, speed: 402, price: 1000000, guide: "truffade-adder" },
-  { slug: "bravado-banshee", name: "Bravado Banshee", like: "Dodge Viper", klass: { ru: "Спорткар", en: "Sports", pl: "Sportowy" }, speed: 310, price: 105000, guide: "free-banshee" },
-  { slug: "grotti-cheetah", name: "Grotti Cheetah", like: "Ferrari", klass: { ru: "Суперкар", en: "Super", pl: "Supersamochód" }, speed: 335, price: 650000 },
-  { slug: "declasse-vigero", name: "Declasse Vigero", like: "Chevrolet Camaro", klass: { ru: "Маслкар", en: "Muscle", pl: "Muscle car" }, speed: 260, price: 21000 },
-  { slug: "shitzu-pcj", name: "Shitzu PCJ-600", like: "Honda CBR", klass: { ru: "Мотоцикл", en: "Motorcycle", pl: "Motocykl" }, speed: 250, price: 9000 },
-  { slug: "speedophile-seashark", name: "Speedophile Seashark", like: "Sea-Doo", klass: { ru: "Гидроцикл", en: "Jet ski", pl: "Skuter wodny" }, speed: 110, price: 16000 },
+  { slug: "truffade-adder", kind: "car", color: "#ff8a3d", name: "Truffade Adder", like: "Bugatti", klass: { ru: "Гиперкар", en: "Hypercar", pl: "Hipersamochód" }, speed: 402, price: 1000000, guide: "truffade-adder" },
+  { slug: "bravado-banshee", kind: "car", color: "#ff3f8e", name: "Bravado Banshee", like: "Dodge Viper", klass: { ru: "Спорткар", en: "Sports", pl: "Sportowy" }, speed: 310, price: 105000, guide: "free-banshee" },
+  { slug: "grotti-cheetah", kind: "car", color: "#ffd166", name: "Grotti Cheetah", like: "Ferrari", klass: { ru: "Суперкар", en: "Super", pl: "Supersamochód" }, speed: 335, price: 650000 },
+  { slug: "declasse-vigero", kind: "car", color: "#2fe3e0", name: "Declasse Vigero", like: "Chevrolet Camaro", klass: { ru: "Маслкар", en: "Muscle", pl: "Muscle car" }, speed: 260, price: 21000 },
+  { slug: "shitzu-pcj", kind: "bike", color: "#b48cff", name: "Shitzu PCJ-600", like: "Honda CBR", klass: { ru: "Мотоцикл", en: "Motorcycle", pl: "Motocykl" }, speed: 250, price: 9000 },
+  { slug: "speedophile-seashark", kind: "boat", color: "#5cf29a", name: "Speedophile Seashark", like: "Sea-Doo", klass: { ru: "Гидроцикл", en: "Jet ski", pl: "Skuter wodny" }, speed: 110, price: 16000 },
 ];
 
 export type Character = { slug: string; name: string; role: L; initials: string; hue: string };
@@ -244,6 +296,19 @@ export const characters: Character[] = [
   { slug: "boobie", name: "Boobie Ike", initials: "BI", hue: "#ff8a3d", role: { ru: "Бизнесмен Vice City", en: "Vice City businessman", pl: "Biznesmen z Vice City" } },
   { slug: "raul", name: "Raul Bautista", initials: "RB", hue: "#b48cff", role: { ru: "Профессиональный грабитель", en: "Career robber", pl: "Zawodowy włamywacz" } },
   { slug: "brian", name: "Brian Heder", initials: "BH", hue: "#5cf29a", role: { ru: "Контрабандист из Keys", en: "Keys smuggler", pl: "Przemytnik z Keys" } },
+];
+
+export const vehicleBySlug = (slug: string) => vehicles.find((v) => v.slug === slug);
+
+// Officially revealed stations (as of launch). Full list and tracklists are added after verification.
+export type Station = { slug: string; name: string; genre: L; color: string; freq?: string };
+export const stations: Station[] = [
+  { slug: "cocoteo-fm", name: "Cocoteo FM", color: "#ff8a3d", genre: { ru: "Современная латина", en: "Modern Latin", pl: "Współczesna muzyka latynoska" } },
+  { slug: "flash-fm", name: "Flash FM", color: "#ff3f8e", genre: { ru: "Поп", en: "Pop", pl: "Pop" } },
+  { slug: "the-chamber", name: "The Chamber", freq: "106.6", color: "#b48cff", genre: { ru: "Метал", en: "Metal", pl: "Metal" } },
+  { slug: "back-country-radio", name: "Back Country Radio", color: "#ffd166", genre: { ru: "Кантри", en: "Country", pl: "Country" } },
+  { slug: "afrobank-fm", name: "AfroBank FM", color: "#5cf29a", genre: { ru: "Африканская музыка", en: "African music", pl: "Muzyka afrykańska" } },
+  { slug: "dirty-south-classics", name: "Dirty South Classics", color: "#2fe3e0", genre: { ru: "Классический южный рэп", en: "Classic Southern rap", pl: "Klasyczny rap z Południa" } },
 ];
 
 export type ChecklistGroup = { id: string; name: L; total: number };

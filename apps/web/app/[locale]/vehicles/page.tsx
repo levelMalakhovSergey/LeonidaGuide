@@ -2,7 +2,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Shell } from "@/components/Shell";
 import { PageHead } from "@/components/PageHead";
-import { GuideCover } from "@/components/GuideCover";
+import { VehicleArt } from "@/components/VehicleArt";
 import { t, vehicles } from "@/lib/data";
 
 export default async function VehiclesPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -17,7 +17,7 @@ export default async function VehiclesPage({ params }: { params: Promise<{ local
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {vehicles.map((v) => (
           <article key={v.slug} className="sign flex flex-col overflow-hidden">
-            <GuideCover category="vehicles" seed={v.slug} className="aspect-[16/8]" />
+            <VehicleArt vehicle={v} label={v.photo ? undefined : tr("photoSoon")} className="aspect-[16/8]" />
             <div className="flex flex-1 flex-col gap-3 p-4">
               <div>
                 <h2 className="font-display text-lg font-bold">{v.name}</h2>

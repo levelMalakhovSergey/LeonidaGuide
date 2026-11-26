@@ -1,26 +1,97 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import "leaflet/dist/leaflet.css";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CircleMarker, Map as LMap } from "leaflet";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { guideBySlug, mapPoints, mapPointTypes, t, type MapPointType } from "@/lib/data";
-import { MapArt } from "./MapArt";
+import { useRouter } from "@/i18n/navigation";
+import { guideBySlug, mapPoints, mapPointTypes, t, type MapPoint, type MapPointType } from "@/lib/data";
+import { MAP } from "@/lib/map-config";
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function MapExplorer() {
   const tr = useTranslations("map");
   const locale = useLocale();
+  const router = useRouter();
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<LMap | null>(null);
+  const markers = useRef<Map<string, CircleMarker>>(new Map());
+  const [ready, setReady] = useState(false);
   const [on, setOn] = useState<Set<MapPointType>>(new Set(mapPointTypes.map((m) => m.type)));
-  const [selected, setSelected] = useState<string | null>(null);
+  const [debug, setDebug] = useState<string | null>(null);
+
+  const color = useMemo(() => Object.fromEntries(mapPointTypes.map((m) => [m.type, m.color])) as Record<MapPointType, string>, []);
+  const typeName = (type: MapPointType) => t(mapPointTypes.find((m) => m.type === type)!.name, locale);
+  const visible = mapPoints.filter((p) => on.has(p.type));
+  // Image pixels (y down) -> Leaflet CRS.Simple lat/lng (y up).
+  const toLatLng = (p: { x: number; y: number }): [number, number] => [MAP.height - p.y, p.x];
+
+  // Create the map once.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      if (cancelled || !box.current || map.current) return;
+      const bounds = L.latLngBounds([0, 0], [MAP.height, MAP.width]);
+      const m = L.map(box.current, {
+        crs: L.CRS.Simple, minZoom: -1.5, maxZoom: 3, zoomSnap: 0.25, attributionControl: false,
+        maxBounds: bounds.pad(0.25), maxBoundsViscosity: 0.8,
+      });
+      if (MAP.tiles) L.tileLayer(MAP.tiles, { bounds, noWrap: true }).addTo(m);
+      else L.imageOverlay(MAP.image, bounds).addTo(m);
+      m.fitBounds(bounds);
+
+      for (const p of mapPoints) {
+        const guide = p.guide ? guideBySlug(p.guide) : undefined;
+        const html = `<p class="lp-type" style="color:${color[p.type]}">${esc(typeName(p.type))}</p>
+          <p class="lp-title">${esc(t(p.title, locale))}</p>
+          ${guide ? `<button type="button" class="lp-link" data-href="/guide/${esc(guide.slug)}">${esc(tr("openGuide"))}</button>` : `<p class="lp-none">${esc(tr("noGuide"))}</p>`}`;
+        const mk = L.circleMarker(toLatLng(p), { radius: 9, weight: 3, color: "#140a26", fillColor: color[p.type], fillOpacity: 1 })
+          .bindPopup(html, { closeButton: true, autoPanPadding: [24, 24] })
+          .bindTooltip(esc(t(p.title, locale)), { direction: "top", offset: [0, -8] });
+        markers.current.set(p.id, mk);
+      }
+      // Guide links inside popups use the app router (no full page reload).
+      m.on("popupopen", (e) => {
+        const btn = e.popup.getElement()?.querySelector<HTMLButtonElement>(".lp-link");
+        btn?.addEventListener("click", () => router.push(btn.dataset.href!));
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("debug")) m.on("click", (e) => setDebug(`x: ${Math.round(e.latlng.lng)}, y: ${Math.round(MAP.height - e.latlng.lat)}`));
+      map.current = m;
+      setReady(true);
+    })();
+    return () => { cancelled = true; map.current?.remove(); map.current = null; markers.current.clear(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Show only the filtered types.
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    for (const p of mapPoints) {
+      const mk = markers.current.get(p.id)!;
+      if (on.has(p.type)) mk.addTo(m); else mk.remove();
+    }
+  }, [on, ready]);
 
   // Deep link from a guide: /map?point=v1
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search).get("point");
-    if (p && mapPoints.some((m) => m.id === p)) setSelected(p);
-  }, []);
+    if (!ready) return;
+    const id = new URLSearchParams(window.location.search).get("point");
+    if (id) focus(mapPoints.find((p) => p.id === id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
 
-  const visible = useMemo(() => mapPoints.filter((p) => on.has(p.type)), [on]);
-  const color = Object.fromEntries(mapPointTypes.map((m) => [m.type, m.color])) as Record<MapPointType, string>;
-  const sel = visible.find((p) => p.id === selected);
+  function focus(p?: MapPoint) {
+    if (!p || !map.current) return;
+    if (!on.has(p.type)) setOn(new Set([...on, p.type]));
+    map.current.flyTo(toLatLng(p), 0.25, { duration: 0.6 });
+    setTimeout(() => markers.current.get(p.id)?.openPopup(), 650);
+  }
+
   const toggle = (type: MapPointType) => {
     const n = new Set(on);
     if (n.has(type)) n.delete(type); else n.add(type);
@@ -33,14 +104,13 @@ export function MapExplorer() {
         <p className="font-semibold">{tr("filters")}</p>
         <div className="flex flex-wrap gap-2 lg:flex-col">
           {mapPointTypes.map((m) => {
-            const count = mapPoints.filter((p) => p.type === m.type).length;
             const active = on.has(m.type);
             return (
               <button key={m.type} type="button" aria-pressed={active} onClick={() => toggle(m.type)}
                 className={`flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${active ? "border-transparent bg-panel" : "border-line text-mist opacity-60"}`}>
                 <span className="h-3 w-3 rounded-full" style={{ background: m.color }} />
                 {t(m.name, locale)}
-                <span className="ml-auto text-mist">{count}</span>
+                <span className="ml-auto pl-2 text-mist">{mapPoints.filter((p) => p.type === m.type).length}</span>
               </button>
             );
           })}
@@ -50,31 +120,21 @@ export function MapExplorer() {
           <button type="button" onClick={() => setOn(new Set())} className="h-10 flex-1 rounded-lg border border-line text-sm hover:border-aqua">{tr("none")}</button>
         </div>
         <p role="status" className="text-sm text-mist">{tr("shown", { n: visible.length })}</p>
+        <ul className="hidden max-h-[300px] flex-col gap-1 overflow-y-auto lg:flex">
+          {visible.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => focus(p)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-panel">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color[p.type] }} />{t(p.title, locale)}
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-line">
-        <MapArt>
-          {visible.map((p) => (
-            <g key={p.id} role="button" tabIndex={0} aria-label={t(p.title, locale)} className="cursor-pointer focus:outline-none"
-              onClick={() => setSelected(p.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setSelected(p.id); }}>
-              <circle cx={p.x} cy={p.y} r={selected === p.id ? 30 : 22} fill={color[p.type]} opacity="0.25" />
-              <circle cx={p.x} cy={p.y} r="12" fill={color[p.type]} stroke="#140a26" strokeWidth="4" />
-            </g>
-          ))}
-        </MapArt>
-        {sel && (
-          <div className="absolute z-10 w-[min(260px,70%)] -translate-x-1/2 rounded-xl border border-line bg-night-2 p-4 shadow-2xl shadow-black/60"
-            style={{ left: `${Math.min(Math.max(sel.x / 10, 20), 80)}%`, top: `${sel.y / 10 + 4}%`, transform: sel.y > 650 ? "translate(-50%, calc(-100% - 48px))" : "translate(-50%, 0)" }}>
-            <button type="button" onClick={() => setSelected(null)} aria-label="Close" className="absolute right-2 top-2 h-8 w-8 rounded-md text-mist hover:text-sand">×</button>
-            <p className="text-xs font-semibold" style={{ color: color[sel.type] }}>{t(mapPointTypes.find((m) => m.type === sel.type)!.name, locale)}</p>
-            <p className="pr-6 font-semibold">{t(sel.title, locale)}</p>
-            {sel.guide && guideBySlug(sel.guide) ? (
-              <Link href={`/guide/${sel.guide}`} className="mt-2 inline-block text-sm font-semibold text-aqua hover:underline">{tr("openGuide")}</Link>
-            ) : (
-              <p className="mt-2 text-sm text-mist">{tr("noGuide")}</p>
-            )}
-          </div>
-        )}
+      <div className="flex flex-col gap-2">
+        <div ref={box} className="leonida-map aspect-square w-full overflow-hidden rounded-2xl border border-line sm:aspect-[4/3]" />
+        <p className="text-sm text-mist">{tr("zoomHint")} {MAP.isDemo && <span className="text-sunset">{tr("demoImage")}</span>}</p>
+        {debug && <p className="font-mono text-sm text-aqua">{debug}</p>}
       </div>
     </div>
   );

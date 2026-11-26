@@ -1,6 +1,9 @@
 import type { CategorySlug } from "@/lib/data";
 
-const paths: Record<CategorySlug | "search" | "map" | "play" | "menu" | "close" | "chevron", string> = {
+const paths: Record<CategorySlug | "search" | "map" | "play" | "menu" | "close" | "chevron" | "music", string> = {
+  clubs: "M5 4h14l-7 8z M12 12v7 M8 20h8 M15 6.5l2.5-2.5",
+  business: "M4 8h16v11H4z M9 8V5h6v3 M4 13h16 M11 12h2v2h-2z",
+  music: "M9 18V5l11-2v13 M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0 M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
   money: "M3 7h18v10H3z M7 7a4 4 0 0 1-4 4 M17 7a4 4 0 0 0 4 4 M7 17a4 4 0 0 0-4-4 M17 17a4 4 0 0 1 4-4 M12 9.5v5 M10.5 10.5h2.5a1 1 0 0 1 0 2h-2a1 1 0 0 0 0 2h2.5",
   vehicles: "M3 15l2-5a2 2 0 0 1 2-1.3h10A2 2 0 0 1 19 10l2 5v3h-3 M3 15v3h3 M6 18h12 M7.5 18a1.5 1.5 0 1 0 3 0 M13.5 18a1.5 1.5 0 1 0 3 0 M5 13h14",
   weapons: "M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M12 11v2",

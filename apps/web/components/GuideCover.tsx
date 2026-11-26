@@ -7,7 +7,7 @@ export function GuideCover({ category, seed, className = "" }: { category: Categ
   const [a, b] = cat.hue;
   const offset = (seed.length * 37) % 60;
   return (
-    <div className={`relative overflow-hidden ${className}`}
+    <div className={`overflow-hidden ${className.includes("absolute") ? "" : "relative"} ${className}`}
       style={{ background: `linear-gradient(160deg, ${b} 0%, #1c0f35 75%)` }}>
       <div className="absolute rounded-full opacity-90"
         style={{ width: "62%", aspectRatio: "1", right: `${offset - 20}%`, bottom: "-28%",

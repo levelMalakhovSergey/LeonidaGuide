@@ -1,7 +1,7 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Sunset } from "@/components/Sunset";
-import { HeroSearch } from "@/components/HeroSearch";
+import { HeroPanel } from "@/components/HeroPanel";
 import { Shell } from "@/components/Shell";
 import { GuideCard } from "@/components/GuideCard";
 import { MapArt } from "@/components/MapArt";
@@ -20,6 +20,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const tr = await getTranslations("home");
   const ts = await getTranslations("story");
   const latest = [...guides].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 6);
+  const counts = Object.fromEntries(categories.map((c) => [c.slug, guides.filter((g) => g.category === c.slug).length]));
   const colorOf = Object.fromEntries(mapPointTypes.map((m) => [m.type, m.color]));
 
   return (
@@ -28,9 +29,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <Sunset className="absolute inset-0 -z-10 h-full w-full" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-night/80 via-night/30 to-transparent" />
         <div className="mx-auto flex min-h-[min(82vh,660px)] max-w-[1100px] flex-col justify-center gap-6 px-6 py-16">
-          <h1 className="neon-pink max-w-[14ch] text-[clamp(36px,6.4vw,72px)] font-black">{tr("title")}</h1>
-          <p className="max-w-[52ch] text-[17px] text-sand/90">{tr("subtitle")}</p>
-          <HeroSearch popular={popular[locale] ?? popular.ru} />
+          <HeroPanel popular={popular[locale] ?? popular.ru} counts={counts} />
         </div>
       </section>
 
@@ -47,7 +46,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
         <section aria-labelledby="sections" className="mb-14">
           <h2 id="sections" className="mb-5 text-[clamp(24px,3vw,32px)] font-bold">{tr("sections")}</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {categories.map((c) => (
               <Link key={c.slug} href={`/guides/${c.slug}`} className="sign flex flex-col gap-2 p-4">
                 <Icon name={c.slug} size={28} className="" />

@@ -2,11 +2,12 @@ import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Shell } from "@/components/Shell";
-import { GuideCover } from "@/components/GuideCover";
 import { GuideCard } from "@/components/GuideCard";
 import { Icon } from "@/components/Icon";
 import { OutdatedButton } from "@/components/OutdatedButton";
-import { categoryBySlug, formatViews, guideBySlug, guides, t } from "@/lib/data";
+import { VideoFacade } from "@/components/VideoFacade";
+import { VehicleArt } from "@/components/VehicleArt";
+import { categoryBySlug, formatViews, guideBySlug, guides, t, vehicleBySlug } from "@/lib/data";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -25,8 +26,12 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
   const g = guideBySlug(slug);
   if (!g) notFound();
   const tr = await getTranslations("guide");
+  const tv = await getTranslations("vehicles");
   const nav = await getTranslations("nav");
   const cat = categoryBySlug(g.category)!;
+  const vehicle = g.vehicle ? vehicleBySlug(g.vehicle) : undefined;
+  const [main, ...more] = g.sources;
+  const nf = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   const related = guides.filter((o) => o.category === g.category && o.slug !== g.slug).concat(guides.filter((o) => o.category !== g.category)).slice(0, 3);
   const platformName = (p: string) => (p === "youtube" ? "YouTube" : "TikTok");
 
@@ -39,6 +44,17 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
     totalTime: `PT${g.minutes}M`,
     step: g.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: t(s, locale) })),
   };
+
+  const SourceCredit = ({ s }: { s: typeof main }) => (
+    <div className="p-4">
+      <p className="text-sm text-mist">{tr("basedOn")}</p>
+      <p className="font-semibold">{s.author} <span className="font-normal text-mist">{s.handle}</span></p>
+      <p className="text-sm text-mist">{tr("views", { n: formatViews(s.views) })}</p>
+      <a href={s.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-aqua hover:underline">
+        {tr("openOn", { platform: platformName(s.platform) })}
+      </a>
+    </div>
+  );
 
   return (
     <Shell>
@@ -65,7 +81,10 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
             ))}
           </dl>
 
-          <GuideCover category={g.category} seed={g.slug} className="mb-10 aspect-[21/9] rounded-2xl" />
+          <section aria-label={tr("video")} className="mb-10 overflow-hidden rounded-2xl border border-line bg-panel">
+            <VideoFacade source={main} category={g.category} />
+            {main.author === "Rockstar Games" && <p className="px-4 pt-3 text-sm text-sunset">{tr("demoVideo")}</p>}
+          </section>
 
           <h2 className="mb-5 text-2xl font-bold">{tr("steps")}</h2>
           <ol className="flex flex-col gap-4">
@@ -76,6 +95,34 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
               </li>
             ))}
           </ol>
+
+          {g.images && g.images.length > 0 && (
+            <section className="mt-10">
+              <h2 className="mb-4 text-2xl font-bold">{tr("screenshots")}</h2>
+              <div className="grid grid-cols-2 gap-3">
+                {g.images.map((img) => (
+                  <figure key={img.src} className="overflow-hidden rounded-xl border border-line">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={img.src} alt={t(img.alt, locale)} loading="lazy" className="aspect-video w-full object-cover" />
+                    {img.credit && <figcaption className="px-3 py-2 text-xs text-mist">{img.credit}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {vehicle && (
+            <section className="sign mt-10 grid overflow-hidden sm:grid-cols-[1.2fr_1fr]">
+              <VehicleArt vehicle={vehicle} label={vehicle.photo ? undefined : tv("photoSoon")} className="aspect-[16/9] sm:aspect-auto sm:min-h-[200px]" />
+              <div className="flex flex-col gap-2 p-5">
+                <p className="text-sm text-mist">{tr("vehicle")}</p>
+                <h2 className="font-display text-xl font-bold">{vehicle.name}</h2>
+                <p className="text-sm text-mist">{tv("like")}: {vehicle.like} · {t(vehicle.klass, locale)}</p>
+                <div className="mt-2 flex justify-between text-sm"><span className="text-mist">{tv("speed")}</span><b className="whitespace-nowrap">{tv("kmh", { n: vehicle.speed })}</b></div>
+                <div className="flex justify-between text-sm"><span className="text-mist">{tv("price")}</span><b className="whitespace-nowrap">{nf.format(vehicle.price)}</b></div>
+              </div>
+            </section>
+          )}
 
           <div className="mt-10 flex flex-wrap gap-3">
             {g.mapPoint && (
@@ -89,26 +136,11 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
 
         <aside className="flex flex-col gap-4" aria-label={tr("source")}>
           <h2 className="text-lg font-bold">{tr("source")}</h2>
-          {g.sources.map((s) => (
+          <div className="sign overflow-hidden"><SourceCredit s={main} /></div>
+          {more.map((s) => (
             <div key={s.handle} className="sign overflow-hidden">
-              {/* Facade: shows a cover first, loads the real player only on click (phase 1 wires the embed). */}
-              <a href={s.url} target="_blank" rel="noopener noreferrer" className="group relative block aspect-[16/10] w-full overflow-hidden">
-                <span className="absolute inset-0"><GuideCover category={g.category} seed={s.handle} className="h-full w-full" /></span>
-                <span className="absolute inset-0 grid place-items-center">
-                  <span className="grid h-16 w-16 place-items-center rounded-full bg-night/70 text-sand ring-2 ring-sand/60 transition group-hover:bg-flamingo group-hover:text-night">
-                    <Icon name="play" size={28} />
-                  </span>
-                </span>
-                <span className="absolute bottom-3 left-3 rounded-md bg-night/80 px-2 py-1 text-xs font-bold">{platformName(s.platform)}</span>
-              </a>
-              <div className="p-4">
-                <p className="text-sm text-mist">{tr("basedOn")}</p>
-                <p className="font-semibold">{s.author} <span className="font-normal text-mist">{s.handle}</span></p>
-                <p className="text-sm text-mist">{tr("views", { n: formatViews(s.views) })}</p>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-aqua hover:underline">
-                  {tr("openOn", { platform: platformName(s.platform) })}
-                </a>
-              </div>
+              <VideoFacade source={s} category={g.category} />
+              <SourceCredit s={s} />
             </div>
           ))}
         </aside>

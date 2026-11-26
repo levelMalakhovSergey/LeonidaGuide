@@ -88,3 +88,32 @@ a.sign:hover, a.sign:focus-visible {
 .sun-rise {
   animation: sun-rise 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+
+@keyframes hero-swap {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-swap { animation: hero-swap 0.35s ease-out both; }
+
+/* Leaflet in the site's colours */
+.leonida-map.leaflet-container { background: #160c2c; font-family: var(--font-body); }
+.leonida-map .leaflet-popup-content-wrapper { background: var(--color-night-2); color: var(--color-sand); border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.leonida-map .leaflet-popup-tip { background: var(--color-night-2); }
+.leonida-map .leaflet-popup-content { margin: 14px 18px; font-size: 15px; line-height: 1.4; }
+.leonida-map .leaflet-popup-close-button { color: var(--color-mist) !important; }
+.leonida-map .lp-type { margin: 0; font-size: 12px; font-weight: 700; }
+.leonida-map .lp-title { margin: 2px 0 8px; font-weight: 700; }
+.leonida-map .lp-link { color: var(--color-aqua); font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.leonida-map .lp-link:hover { text-decoration: underline; }
+.leonida-map .lp-none { margin: 0; color: var(--color-mist); font-size: 14px; }
+.leonida-map .leaflet-bar a { background: var(--color-night-2); color: var(--color-sand); border-color: var(--color-line); width: 36px; height: 36px; line-height: 36px; }
+.leonida-map .leaflet-bar a:hover { background: var(--color-panel); color: var(--color-aqua); }
+.leonida-map .leaflet-tooltip { background: var(--color-night-2); color: var(--color-sand); border: 1px solid var(--color-line); box-shadow: none; }
+.leonida-map .leaflet-tooltip-top:before { border-top-color: var(--color-line); }
+
+@keyframes eq { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.45); } }
+.eq-bar { transform-origin: bottom; opacity: 0.85; }
+.sign:hover .eq-bar { animation: eq 0.9s ease-in-out infinite; }
+
+@keyframes route-bar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.route-bar { animation: route-bar 0.9s ease-in-out infinite; }

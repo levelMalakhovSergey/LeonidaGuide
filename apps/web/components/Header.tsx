@@ -65,12 +65,13 @@ export function Header() {
           <span className="font-display text-[13px] font-semibold text-aqua">guide</span>
         </Link>
 
-        <nav className="ml-4 hidden items-center lg:flex" aria-label="Main">
+        <nav className="ml-2 hidden items-center xl:flex" aria-label="Main">
           <Link href="/map" className={linkCls("/map")}>{tr("map")}</Link>
           {dropdown("story", tr("story"), "/story", tr("allChapters"), storyItems)}
           {dropdown("guides", tr("guides"), "/guides", tr("allGuides"), guideItems)}
           <Link href="/vehicles" className={linkCls("/vehicles")}>{tr("vehicles")}</Link>
           <Link href="/characters" className={linkCls("/characters")}>{tr("characters")}</Link>
+          <Link href="/music" className={linkCls("/music")}>{tr("music")}</Link>
           <Link href="/checklist" className={linkCls("/checklist")}>{tr("checklist")}</Link>
         </nav>
 
@@ -86,7 +87,7 @@ export function Header() {
               </Link>
             ))}
           </div>
-          <button type="button" className="grid h-11 w-11 place-items-center rounded-lg lg:hidden"
+          <button type="button" className="grid h-11 w-11 place-items-center rounded-lg xl:hidden"
             aria-label={mobile ? tr("close") : tr("menu")} aria-expanded={mobile} onClick={() => setMobile(!mobile)}>
             <Icon name={mobile ? "close" : "menu"} />
           </button>
@@ -94,7 +95,7 @@ export function Header() {
       </div>
 
       {mobile && (
-        <nav className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-line bg-night-2 px-4 pb-8 pt-2 lg:hidden" aria-label="Mobile">
+        <nav className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-line bg-night-2 px-4 pb-8 pt-2 xl:hidden" aria-label="Mobile">
           <Link href="/map" className={linkCls("/map")}>{tr("map")}</Link>
           <p className="mt-3 px-3 text-sm font-semibold text-mist">{tr("story")}</p>
           <div className="grid grid-cols-2 gap-1">
@@ -107,6 +108,7 @@ export function Header() {
           <div className="mt-3 border-t border-line pt-2">
             <Link href="/vehicles" className={linkCls("/vehicles")}>{tr("vehicles")}</Link>
             <Link href="/characters" className={linkCls("/characters")}>{tr("characters")}</Link>
+            <Link href="/music" className={linkCls("/music")}>{tr("music")}</Link>
             <Link href="/checklist" className={linkCls("/checklist")}>{tr("checklist")}</Link>
           </div>
           <div className="mt-4 flex gap-2 px-3">
