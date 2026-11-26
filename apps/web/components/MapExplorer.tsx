@@ -7,6 +7,7 @@ import type { Map as LMap, Marker, MarkerClusterGroup, Polygon as LPolygon, Tool
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { guideBySlug, mapPoints, mapPointTypes, t, type MapPoint, type MapPointType } from "@/lib/data";
+import { gtadbUrl, places } from "@/lib/places";
 import { useFound } from "@/lib/found";
 import { MAP, gameToLatLng, latLngToGame } from "@/lib/map-config";
 import { regionBySlug, regions, type RegionSlug } from "@/lib/regions";
@@ -15,6 +16,8 @@ type Leaflet = typeof import("leaflet");
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 // 1×1 sea-coloured pixel for tiles outside the stored range.
+/** Guide points first, then gtadb places. */
+const ALL: MapPoint[] = [...mapPoints, ...places];
 const SEA_TILE = "data:image/gif;base64,R0lGODlhAQABAPAAAC+QsAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==";
 
 export function MapExplorer() {
@@ -37,9 +40,9 @@ export function MapExplorer() {
   const color = useMemo(() => Object.fromEntries(mapPointTypes.map((m) => [m.type, m.color])) as Record<MapPointType, string>, []);
   const typeName = (type: MapPointType) => t(mapPointTypes.find((m) => m.type === type)!.name, locale);
   const inRegion = (p: MapPoint) => !region || p.region === region;
-  const visible = mapPoints.filter((p) => on.has(p.type) && inRegion(p) && !(hideFound && found.has(p.id)));
-  const foundInScope = mapPoints.filter((p) => inRegion(p) && found.has(p.id)).length;
-  const totalInScope = mapPoints.filter(inRegion).length;
+  const visible = ALL.filter((p) => on.has(p.type) && inRegion(p) && !(hideFound && found.has(p.id)));
+  const foundInScope = ALL.filter((p) => inRegion(p) && found.has(p.id)).length;
+  const totalInScope = ALL.filter(inRegion).length;
 
   // Latest values for Leaflet callbacks, which live outside React.
   const live = useRef({ found, toggleFound, region });
@@ -48,16 +51,21 @@ export function MapExplorer() {
   const icon = (p: MapPoint, isFound: boolean) =>
     L.current!.divIcon({
       className: "",
-      html: `<span class="pt${isFound ? " pt-found" : ""}" style="--c:${color[p.type]}"></span>`,
-      iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -10], tooltipAnchor: [0, -12],
+      html: `<span class="pt${p.gtadb ? " pt-place" : ""}${isFound ? " pt-found" : ""}" style="--c:${color[p.type]}"></span>`,
+      iconSize: p.gtadb ? [16, 16] : [22, 22], iconAnchor: p.gtadb ? [8, 8] : [11, 11], popupAnchor: [0, -10], tooltipAnchor: [0, -10],
     });
 
   const popupHtml = (p: MapPoint) => {
     const guide = p.guide ? guideBySlug(p.guide) : undefined;
     const isFound = live.current.found.has(p.id);
+    const g = p.gtadb;
+    const place = g ? `${g.area && g.named ? `<p class="lp-meta">${esc(g.area)}</p>` : ""}
+      ${g.real ? `<p class="lp-meta"><span>${esc(tr("realWorld"))}:</span> ${esc(g.real)}</p>` : ""}
+      ${g.interior && p.type !== "interiors" ? `<p class="lp-meta lp-ok">${esc(tr("interior"))}</p>` : ""}
+      <a class="lp-ext" href="${gtadbUrl(g.id)}" target="_blank" rel="noopener noreferrer">${esc(tr("openGtadb"))} ↗</a>` : "";
     return `<p class="lp-type" style="color:${color[p.type]}">${esc(typeName(p.type))}</p>
       <p class="lp-title">${esc(t(p.title, locale))}</p>
-      ${guide ? `<button type="button" class="lp-link" data-href="/guide/${esc(guide.slug)}">${esc(tr("openGuide"))}</button>` : `<p class="lp-none">${esc(tr("noGuide"))}</p>`}
+      ${g ? place : guide ? `<button type="button" class="lp-link" data-href="/guide/${esc(guide.slug)}">${esc(tr("openGuide"))}</button>` : `<p class="lp-none">${esc(tr("noGuide"))}</p>`}
       <button type="button" class="lp-found${isFound ? " is-found" : ""}" data-id="${esc(p.id)}">${
         isFound ? `✓ ${esc(tr("found"))} · <u>${esc(tr("unmark"))}</u>` : esc(tr("markFound"))}</button>`;
   };
@@ -110,13 +118,15 @@ export function MapExplorer() {
       // Points, grouped into clusters when zoomed out.
       cluster.current = leaflet.markerClusterGroup({
         showCoverageOnHover: false, spiderfyOnMaxZoom: true, maxClusterRadius: 44,
+        // from zoom 3 every point is shown on its own, so "show on map" never zooms into blurry upscaled tiles
+        disableClusteringAtZoom: 3,
         iconCreateFunction: (c) => {
           const n = c.getChildCount();
           const size = n < 10 ? 34 : n < 100 ? 40 : 48;
           return leaflet.divIcon({ className: "", html: `<span class="cl">${n}</span>`, iconSize: [size, size] });
         },
       }).addTo(m);
-      for (const p of mapPoints) {
+      for (const p of ALL) {
         const mk = leaflet.marker(gameToLatLng(p.x, p.y), { icon: icon(p, false), keyboard: true, title: t(p.title, locale) })
           .bindPopup(() => popupHtml(p), { closeButton: true, autoPanPadding: [24, 24] })
           .bindTooltip(esc(t(p.title, locale)), { direction: "top" });
@@ -133,7 +143,7 @@ export function MapExplorer() {
           const id = fb.dataset.id!;
           live.current.toggleFound(id);
           // re-render this popup with the new state on the next tick (after React updates `found`)
-          setTimeout(() => e.popup.setContent(popupHtml(mapPoints.find((p) => p.id === id)!)).update(), 0);
+          setTimeout(() => e.popup.setContent(popupHtml(ALL.find((p) => p.id === id)!)).update(), 0);
         });
       });
 
@@ -206,7 +216,7 @@ export function MapExplorer() {
     if (!c) return;
     const ids = new Set(visible.map((p) => p.id));
     const add: Marker[] = [], remove: Marker[] = [];
-    for (const p of mapPoints) {
+    for (const p of ALL) {
       const mk = markers.current.get(p.id)!;
       if (ids.has(p.id) && !c.hasLayer(mk)) add.push(mk);
       if (!ids.has(p.id) && c.hasLayer(mk)) remove.push(mk);
@@ -220,7 +230,7 @@ export function MapExplorer() {
   // "Found" marks only change the icon.
   useEffect(() => {
     if (!L.current) return;
-    for (const p of mapPoints) markers.current.get(p.id)?.setIcon(icon(p, found.has(p.id)));
+    for (const p of ALL) markers.current.get(p.id)?.setIcon(icon(p, found.has(p.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [found, ready]);
 
@@ -230,7 +240,7 @@ export function MapExplorer() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("point");
     const r = regionBySlug(params.get("region"));
-    if (id) focus(mapPoints.find((p) => p.id === id));
+    if (id) focus(ALL.find((p) => p.id === id));
     else if (r) selectRegion(r.slug);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
@@ -272,29 +282,32 @@ export function MapExplorer() {
             <p className="font-semibold">{tr("filters")}</p>
             <p className="text-sm text-palm">{tr("foundTotal", { found: foundInScope, total: totalInScope })}</p>
           </div>
-          <div className="flex flex-col gap-2">
-            {mapPointTypes.map((m) => {
-              const active = on.has(m.type);
-              const all = mapPoints.filter((p) => p.type === m.type && inRegion(p));
-              const got = all.filter((p) => found.has(p.id)).length;
-              const name = t(m.name, locale);
-              return (
-                <div key={m.type} className={`group flex h-11 items-center rounded-xl border transition-colors ${active ? "border-transparent bg-panel" : "border-line opacity-60"}`}>
-                  <button type="button" aria-pressed={active} onClick={() => toggle(m.type)}
-                    className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 pr-2 text-left text-sm font-semibold">
-                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: m.color }} />
-                    <span className={`truncate ${active ? "" : "text-mist"}`}>{name}</span>
-                    <span className="ml-auto whitespace-nowrap pl-2 text-xs text-mist">{tr("foundOf", { found: got, total: all.length })}</span>
-                  </button>
-                  {/* "Only" — always visible on touch screens, revealed on hover/focus with a mouse */}
-                  <button type="button" onClick={() => setOn(new Set([m.type]))} aria-label={tr("onlyLabel", { name })}
-                    className="mr-1 inline-flex h-8 items-center rounded-lg px-2 text-xs font-semibold text-aqua hover:bg-night [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100">
-                    {tr("only")}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          {(["guides", "places"] as const).map((group) => (
+            <div key={group} className="flex flex-col gap-2">
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-mist">{group === "guides" ? tr("groupGuides") : tr("groupPlaces")}</p>
+              {mapPointTypes.filter((m) => m.group === group).map((m) => {
+                const active = on.has(m.type);
+                const all = ALL.filter((p) => p.type === m.type && inRegion(p));
+                const got = all.filter((p) => found.has(p.id)).length;
+                const name = t(m.name, locale);
+                return (
+                  <div key={m.type} className={`group flex h-11 items-center rounded-xl border transition-colors ${active ? "border-transparent bg-panel" : "border-line opacity-60"}`}>
+                    <button type="button" aria-pressed={active} onClick={() => toggle(m.type)}
+                      className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 pr-2 text-left text-sm font-semibold">
+                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: m.color }} />
+                      <span className={`truncate ${active ? "" : "text-mist"}`}>{name}</span>
+                      <span className="ml-auto whitespace-nowrap pl-2 text-xs text-mist">{tr("foundOf", { found: got, total: all.length })}</span>
+                    </button>
+                    {/* "Only" — always visible on touch screens, revealed on hover/focus with a mouse */}
+                    <button type="button" onClick={() => setOn(new Set([m.type]))} aria-label={tr("onlyLabel", { name })}
+                      className="mr-1 inline-flex h-8 items-center rounded-lg px-2 text-xs font-semibold text-aqua hover:bg-night [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100">
+                      {tr("only")}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
           <div className="flex gap-2">
             <button type="button" onClick={() => setOn(new Set(mapPointTypes.map((m) => m.type)))} className="h-10 flex-1 rounded-lg border border-line text-sm hover:border-aqua">{tr("all")}</button>
             <button type="button" onClick={() => setOn(new Set())} className="h-10 flex-1 rounded-lg border border-line text-sm hover:border-aqua">{tr("none")}</button>

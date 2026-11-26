@@ -246,18 +246,31 @@ export const chapters: Chapter[] = [
     missions: [{ title: { ru: "Последняя поездка", en: "Last Ride", pl: "Ostatnia jazda" } }] },
 ];
 
-export type MapPointType = "vehicles" | "easter-eggs" | "gangs" | "collectibles" | "weapons" | "money";
-export const mapPointTypes: { type: MapPointType; color: string; name: L }[] = [
-  { type: "vehicles", color: "#ff8a3d", name: { ru: "Машины", en: "Vehicles", pl: "Pojazdy" } },
-  { type: "easter-eggs", color: "#b48cff", name: { ru: "Пасхалки", en: "Easter eggs", pl: "Easter eggi" } },
-  { type: "gangs", color: "#ff3f8e", name: { ru: "Картели и банды", en: "Cartels and gangs", pl: "Kartele i gangi" } },
-  { type: "collectibles", color: "#7ee8fa", name: { ru: "Коллекции", en: "Collectibles", pl: "Znajdźki" } },
-  { type: "weapons", color: "#ffd166", name: { ru: "Оружие", en: "Weapons", pl: "Broń" } },
-  { type: "money", color: "#5cf29a", name: { ru: "Заработок", en: "Money", pl: "Zarobek" } },
+export type GuidePointType = "vehicles" | "easter-eggs" | "gangs" | "collectibles" | "weapons" | "money";
+/** Places imported from gtadb.org (CC BY 4.0) — see lib/places.ts. */
+export type PlaceType = "services" | "shops" | "hotels" | "sights" | "transport" | "interiors";
+export type MapPointType = GuidePointType | PlaceType;
+export const mapPointTypes: { type: MapPointType; group: "guides" | "places"; color: string; name: L }[] = [
+  { type: "vehicles", group: "guides", color: "#ff8a3d", name: { ru: "Машины", en: "Vehicles", pl: "Pojazdy" } },
+  { type: "easter-eggs", group: "guides", color: "#b48cff", name: { ru: "Пасхалки", en: "Easter eggs", pl: "Easter eggi" } },
+  { type: "gangs", group: "guides", color: "#ff3f8e", name: { ru: "Картели и банды", en: "Cartels and gangs", pl: "Kartele i gangi" } },
+  { type: "collectibles", group: "guides", color: "#7ee8fa", name: { ru: "Коллекции", en: "Collectibles", pl: "Znajdźki" } },
+  { type: "weapons", group: "guides", color: "#ffd166", name: { ru: "Оружие", en: "Weapons", pl: "Broń" } },
+  { type: "money", group: "guides", color: "#5cf29a", name: { ru: "Заработок", en: "Money", pl: "Zarobek" } },
+  { type: "services", group: "places", color: "#ff6b6b", name: { ru: "Сервисы", en: "Services", pl: "Usługi" } },
+  { type: "shops", group: "places", color: "#f49cff", name: { ru: "Магазины и еда", en: "Shops and food", pl: "Sklepy i jedzenie" } },
+  { type: "hotels", group: "places", color: "#ffe3a3", name: { ru: "Отели", en: "Hotels", pl: "Hotele" } },
+  { type: "sights", group: "places", color: "#9be7ff", name: { ru: "Ориентиры", en: "Landmarks", pl: "Atrakcje" } },
+  { type: "transport", group: "places", color: "#c9c3e6", name: { ru: "Транспорт", en: "Transport", pl: "Transport" } },
+  { type: "interiors", group: "places", color: "#7cf0c8", name: { ru: "Интерьеры", en: "Interiors", pl: "Wnętrza" } },
 ];
 
 /** x/y are GTA VI game coordinates in meters (same system as gtadb.org; y grows north). */
-export type MapPoint = { id: string; type: MapPointType; region: RegionSlug; x: number; y: number; title: L; guide?: string };
+export type MapPoint = {
+  id: string; type: MapPointType; region: RegionSlug; x: number; y: number; title: L; guide?: string;
+  /** Set for places imported from gtadb.org. */
+  gtadb?: { id: string; area: string; real: string; interior: boolean; named: boolean };
+};
 export const mapPoints: MapPoint[] = [
   { id: "v1", type: "vehicles", region: "vice-city", x: -800, y: -800, title: { ru: "Truffade Adder", en: "Truffade Adder", pl: "Truffade Adder" }, guide: "truffade-adder" },
   { id: "v2", type: "vehicles", region: "port-gellhorn", x: -6400, y: 4000, title: { ru: "Bravado Banshee", en: "Bravado Banshee", pl: "Bravado Banshee" }, guide: "free-banshee" },

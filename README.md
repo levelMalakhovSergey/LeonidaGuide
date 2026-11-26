@@ -30,7 +30,7 @@ pnpm build && pnpm --filter web start
 
 ## Credits
 
-GTA VI map tiles, region data and landmarks: GTADB.ORG and contributors — https://map.gtadb.org — CC BY 4.0. Region outlines are derived (approximated) from that data.
+GTA VI map tiles, region data and places (GTA VI Landmarks Data): GTADB.ORG and contributors — https://map.gtadb.org — CC BY 4.0. Region outlines are derived (approximated) from that data.
 
 ## Disclaimer
 

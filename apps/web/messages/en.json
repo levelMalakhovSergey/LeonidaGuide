@@ -83,7 +83,7 @@
     "noGuide": "No guide yet",
     "shown": "Points on map: {n}",
     "zoomHint": "Zoom with the mouse wheel or two fingers.",
-    "demoImage": "Map points are demo data.",
+    "demoImage": "Guide points are demo data for now.",
     "allRegions": "All of Leonida",
     "regions": "Regions",
     "credit": "Map & regions",
@@ -95,7 +95,13 @@
     "only": "Only",
     "onlyLabel": "Show only “{name}”",
     "foundOf": "{found} of {total}",
-    "foundTotal": "Found: {found} of {total}"
+    "foundTotal": "Found: {found} of {total}",
+    "groupGuides": "Guide points",
+    "groupPlaces": "Places of Leonida",
+    "realWorld": "Real-world",
+    "interior": "Enterable",
+    "openGtadb": "More on gtadb.org",
+    "placesSource": "Places: GTADB.ORG (CC BY 4.0)"
   },
   "vehicles": {
     "title": "Vehicles",

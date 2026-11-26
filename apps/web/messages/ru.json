@@ -83,7 +83,7 @@
     "noGuide": "Гайда пока нет",
     "shown": "Точек на карте: {n}",
     "zoomHint": "Приближайте колёсиком мыши или двумя пальцами.",
-    "demoImage": "Точки на карте — демо-данные.",
+    "demoImage": "Точки из гайдов пока демо-данные.",
     "allRegions": "Вся Леонида",
     "regions": "Районы",
     "credit": "Карта и районы",
@@ -95,7 +95,13 @@
     "only": "Только",
     "onlyLabel": "Показать только «{name}»",
     "foundOf": "{found} из {total}",
-    "foundTotal": "Найдено: {found} из {total}"
+    "foundTotal": "Найдено: {found} из {total}",
+    "groupGuides": "Точки из гайдов",
+    "groupPlaces": "Места Леониды",
+    "realWorld": "Прототип",
+    "interior": "Можно зайти внутрь",
+    "openGtadb": "Подробнее на gtadb.org",
+    "placesSource": "Места: GTADB.ORG (CC BY 4.0)"
   },
   "vehicles": {
     "title": "Транспорт",

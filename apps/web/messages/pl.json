@@ -83,7 +83,7 @@
     "noGuide": "Brak poradnika",
     "shown": "Punktów na mapie: {n}",
     "zoomHint": "Przybliżaj kółkiem myszy lub dwoma palcami.",
-    "demoImage": "Punkty na mapie to dane demo.",
+    "demoImage": "Punkty z poradników to na razie dane demo.",
     "allRegions": "Cała Leonida",
     "regions": "Regiony",
     "credit": "Mapa i regiony",
@@ -95,7 +95,13 @@
     "only": "Tylko",
     "onlyLabel": "Pokaż tylko „{name}”",
     "foundOf": "{found} z {total}",
-    "foundTotal": "Znalezione: {found} z {total}"
+    "foundTotal": "Znalezione: {found} z {total}",
+    "groupGuides": "Punkty z poradników",
+    "groupPlaces": "Miejsca Leonidy",
+    "realWorld": "Pierwowzór",
+    "interior": "Można wejść do środka",
+    "openGtadb": "Więcej na gtadb.org",
+    "placesSource": "Miejsca: GTADB.ORG (CC BY 4.0)"
   },
   "vehicles": {
     "title": "Pojazdy",

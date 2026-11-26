@@ -69,7 +69,7 @@ gta6-wiki/
 - Районы (`apps/web/lib/regions.ts` + `regions-geo.json`): Vice City, Leonida Keys, Grassrivers, Port Gellhorn, Ambrosia, Mount Kalaga. Границы приблизительные: обратный геокодер gtadb по сетке 800 м (округ + населённый пункт) + береговая линия из тайлов. Пересборка — `scripts/regions/`. Клик по району/чипу → приближение, фильтр точек, `?region=slug`.
 - Точки: `L.marker` с `divIcon` + `leaflet.markercluster` (группировка при отдалении — обязательно, точек будут тысячи). Фильтры по типу с кнопкой «Только», «Скрыть найденное».
 - «Найдено» — отметки в `localStorage` (`apps/web/lib/found.ts`, хук `useFound`), счётчики «X из N» по типу и району. Без аккаунтов.
-- Места gtadb (4380 landmarks, CC BY 4.0) доступны через `api.gtadb.org/landmarks?gta=6` — импорт в `map_locations` на этапе бэкенда.
+- **Места gtadb** (GTA VI Landmarks Data, CC BY 4.0): `scripts/gtadb/import_landmarks.py <gtadb>/map/data/6/landmarks.json` → `apps/web/lib/places.json` (≈820 мест: сервисы, магазины и еда, отели, ориентиры, транспорт, интерьеры; с реальным прототипом и ссылкой `map.gtadb.org/#VI,L123`). Подключаются только картой (`lib/places.ts`), чтобы не раздувать другие бандлы. На этапе бэкенда — переезд в `map_locations` и периодическое обновление. Фото из gtadb не берём: кадры из трейлеров (Rockstar) и уличные фото с неясными правами.
 - Официальный арт и карту Rockstar не перерисовываем. Настоящая карта подключается только из источника, который нам разрешено использовать.
 
 ## Модель данных (черновик)

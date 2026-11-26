@@ -11,13 +11,13 @@
 export const MAP = {
   tiles: "/map/tiles/day/{z}/{z},{y},{x}.jpg",
   maxNativeZoom: 4,
-  maxZoom: 6,
+  maxZoom: 5, // native tiles go to 4; one extra level of upscale stays sharp enough
   minZoom: -1,
   /** Colour of the open sea in the tiles — used as map background and for missing tiles. */
   sea: "#2f90b0",
   /** Leonida extent in game meters (west, south, east, north) — keeps panning near the land. */
   extent: [-12000, -10500, 5000, 11500] as const,
-  attribution: 'Map &amp; regions: <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">GTA VI Map Tiles — GTADB.ORG</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)',
+  attribution: 'Map, regions &amp; places: <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer">GTA VI Map Tiles &amp; Landmarks Data — GTADB.ORG</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)',
 };
 
 const WORLD_HALF = 16384; // meters

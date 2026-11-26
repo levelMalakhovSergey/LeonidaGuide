@@ -165,3 +165,11 @@ a.sign:hover, a.sign:focus-visible {
 }
 .leonida-map .lp-found:hover { border-color: var(--color-palm); }
 .leonida-map .lp-found.is-found { color: var(--color-palm); }
+
+/* gtadb places: smaller rounded-square dots so guide points stand out */
+.leonida-map .pt-place { width: 16px; height: 16px; border-radius: 5px; border-width: 2px; box-shadow: none; }
+.leonida-map .pt-place.pt-found::after { font-size: 9px; }
+.leonida-map .lp-meta { margin: 0 0 4px; font-size: 13px; color: var(--color-mist); }
+.leonida-map .lp-meta span { color: var(--color-sand); }
+.leonida-map .lp-ok { color: var(--color-palm); }
+.leonida-map .lp-ext { display: inline-block; margin-top: 4px; color: var(--color-aqua); font-weight: 700; font-size: 14px; }
