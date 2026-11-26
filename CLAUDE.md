@@ -27,7 +27,7 @@
 | Валидация | Zod (общие схемы в `packages/shared`) |
 | Поиск | Postgres full-text search (`tsvector` по каждому языку), позже pg_trgm |
 | Ingestion worker | Node 22 + TypeScript, запускается по cron (GitHub Actions; на будущее n8n как альтернатива) |
-| LLM | Claude API (`@anthropic-ai/sdk`), structured output через tool use + Zod |
+| LLM | Claude API (`@anthropic-ai/sdk`) — пишет гайды на 3 языках; Gemini API (`@google/genai`) — разбор видео по YouTube-ссылке. Structured output + Zod |
 | Анимации (фаза 4) | Framer Motion, GSAP ScrollTrigger / Lenis для плавного скролла |
 | Карта (фаза 3) | Leaflet + `CRS.Simple` с тайлами карты игры, маркеры из БД |
 | Тесты | Vitest (unit), Playwright (e2e), MSW для моков внешних API |
@@ -84,8 +84,8 @@ gta6-wiki/
 
 1. **Fetch:** YouTube Data API `search.list` по набору запросов/хештегов (`gta 6 how to get`, `#gta6tips`, `gta 6 money glitch`...), фильтр `videoDuration=short`, свежие видео. Беречь квоту (search = 100 единиц), кэшировать.
 2. **Dedupe:** пропускать уже известные `external_id`, а похожие гайды на одну тему (тот же автомобиль, тот же метод) склеивать в один пост с несколькими источниками.
-3. **Enrich:** `videos.list` для метаданных (описание, теги, главы). Источник расшифровки речи пока **не выбран**: у YouTube API субтитры чужих видео недоступны. Варианты: (a) только метаданные; (b) модель, которая принимает YouTube-URL как видео-вход; (c) другой вариант после обсуждения. Не использовать yt-dlp и неофициальные эндпоинты без явного решения владельца.
-4. **Generate:** Claude получает метаданные и возвращает строго по Zod-схеме: категорию, теги, `relevance` (гайд это или мусор), переводы ru/en/pl (title, summary, steps). Нерелевантное отбрасывается.
+3. **Enrich:** `videos.list` для метаданных (описание, теги, главы). **Решение (2026-11-26): видео «смотрит» Gemini API** — ссылка на публичное YouTube-видео передаётся модели напрямую (видео и звук), без скачивания. Gemini возвращает по Zod-схеме: что показано, шаги с таймкодами, названия машин/мест/предметов, текст с экрана. Лимиты: только публичные видео, одно видео на запрос, ~8 часов видео в день на бесплатном уровне — для Shorts это сотни роликов. yt-dlp, скачивание видео и неофициальные эндпоинты субтитров не используем. TikTok (фаза 2): Gemini по ссылке TikTok не работает — там гайд строится по oEmbed-метаданным + описанию от админа.
+4. **Generate:** Claude получает метаданные и разбор от Gemini и возвращает строго по Zod-схеме: категорию, теги, `relevance` (гайд это или мусор), переводы ru/en/pl (title, summary, steps). Нерелевантное отбрасывается.
 5. **Save:** пост со статусом `draft` и ссылкой на источник появляется в очереди `/admin`.
 
 ## Дизайн
@@ -107,7 +107,7 @@ gta6-wiki/
 
 - TypeScript strict, без `any`. Все внешние данные (API, LLM, формы) проходят через Zod.
 - Server Components по умолчанию, `"use client"` только там, где нужна интерактивность.
-- Секреты только в `.env.local` / GitHub Secrets: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Service role ключ никогда не попадает в клиентский бандл.
+- Секреты только в `.env.local` / GitHub Secrets: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `YOUTUBE_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Service role ключ никогда не попадает в клиентский бандл.
 - RLS в Supabase: аноним читает только `published`, писать может только service role и админ.
 - Строки интерфейса только через next-intl, без хардкода текста в компонентах.
 - Каждая фича идёт с тестами. Промпты лежат в файлах и версионируются, LLM-вызовы в тестах мокаются.
