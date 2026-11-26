@@ -1,6 +1,7 @@
 // DEMO DATA. Everything here is placeholder content for the mock-up.
 // The shapes mirror the planned DB schema (see CLAUDE.md) so pages can later switch to Supabase queries.
 import type { Locale } from "@/i18n/routing";
+import type { RegionSlug } from "./regions";
 
 export type L = Record<Locale, string>;
 export const t = (v: L, locale: string) => v[locale as Locale] ?? v.ru;
@@ -255,22 +256,22 @@ export const mapPointTypes: { type: MapPointType; color: string; name: L }[] = [
   { type: "money", color: "#5cf29a", name: { ru: "Заработок", en: "Money", pl: "Zarobek" } },
 ];
 
-export type MapPoint = { id: string; type: MapPointType; x: number; y: number; title: L; guide?: string };
-// x/y are in the 0–1000 space of the mock map drawing.
+/** x/y are GTA VI game coordinates in meters (same system as gtadb.org; y grows north). */
+export type MapPoint = { id: string; type: MapPointType; region: RegionSlug; x: number; y: number; title: L; guide?: string };
 export const mapPoints: MapPoint[] = [
-  { id: "v1", type: "vehicles", x: 700, y: 560, title: { ru: "Truffade Adder", en: "Truffade Adder", pl: "Truffade Adder" }, guide: "truffade-adder" },
-  { id: "v2", type: "vehicles", x: 330, y: 250, title: { ru: "Bravado Banshee", en: "Bravado Banshee", pl: "Bravado Banshee" }, guide: "free-banshee" },
-  { id: "e1", type: "easter-eggs", x: 470, y: 150, title: { ru: "НЛО над Калагой", en: "UFO over Kalaga", pl: "UFO nad Kalagą" }, guide: "ufo-kalaga" },
-  { id: "e2", type: "easter-eggs", x: 560, y: 720, title: { ru: "Аллигатор в бассейне", en: "Alligator in a pool", pl: "Aligator w basenie" } },
-  { id: "g1", type: "gangs", x: 610, y: 470, title: { ru: "Территория картеля", en: "Cartel turf", pl: "Teren kartelu" } },
-  { id: "g2", type: "gangs", x: 420, y: 380, title: { ru: "Байкерский клуб", en: "Biker club", pl: "Klub motocyklowy" } },
-  { id: "k1", type: "collectibles", x: 745, y: 610, title: { ru: "Ракушки South Beach", en: "South Beach shells", pl: "Muszle South Beach" }, guide: "beach-shells" },
-  { id: "k2", type: "collectibles", x: 520, y: 600, title: { ru: "Фламинго-статуэтка", en: "Flamingo figurine", pl: "Figurka flaminga" } },
-  { id: "w1", type: "weapons", x: 470, y: 560, title: { ru: "Дробовик в хижине", en: "Shack shotgun", pl: "Strzelba w chacie" }, guide: "free-shotgun" },
-  { id: "c2", type: "money", x: 770, y: 520, title: { ru: "Пробежка Ocean Drive", en: "Ocean Drive jog", pl: "Bieg Ocean Drive" }, guide: "max-stamina" },
-  { id: "b1", type: "money", x: 720, y: 600, title: { ru: "Клуб в Little Cuba", en: "Little Cuba club", pl: "Klub w Little Cuba" }, guide: "nightclub-buy" },
-  { id: "b2", type: "gangs", x: 380, y: 900, title: { ru: "Пристань Брайана", en: "Brian's marina", pl: "Przystań Briana" }, guide: "smuggling-run" },
-  { id: "m1", type: "money", x: 460, y: 880, title: { ru: "Пристань Duck Key", en: "Duck Key marina", pl: "Przystań Duck Key" }, guide: "boat-deliveries" },
+  { id: "v1", type: "vehicles", region: "vice-city", x: -800, y: -800, title: { ru: "Truffade Adder", en: "Truffade Adder", pl: "Truffade Adder" }, guide: "truffade-adder" },
+  { id: "v2", type: "vehicles", region: "port-gellhorn", x: -6400, y: 4000, title: { ru: "Bravado Banshee", en: "Bravado Banshee", pl: "Bravado Banshee" }, guide: "free-banshee" },
+  { id: "e1", type: "easter-eggs", region: "mount-kalaga", x: -3200, y: 7200, title: { ru: "НЛО над Калагой", en: "UFO over Kalaga", pl: "UFO nad Kalagą" }, guide: "ufo-kalaga" },
+  { id: "e2", type: "easter-eggs", region: "grassrivers", x: -3807, y: -3323, title: { ru: "Аллигатор в бассейне", en: "Alligator in a pool", pl: "Aligator w basenie" } },
+  { id: "g1", type: "gangs", region: "vice-city", x: -1600, y: -1600, title: { ru: "Территория картеля", en: "Cartel turf", pl: "Teren kartelu" } },
+  { id: "g2", type: "gangs", region: "port-gellhorn", x: -5600, y: 3200, title: { ru: "Байкерский клуб", en: "Biker club", pl: "Klub motocyklowy" } },
+  { id: "k1", type: "collectibles", region: "vice-city", x: 1600, y: 800, title: { ru: "Ракушки South Beach", en: "South Beach shells", pl: "Muszle South Beach" }, guide: "beach-shells" },
+  { id: "k2", type: "collectibles", region: "vice-city", x: -2400, y: -3200, title: { ru: "Фламинго-статуэтка", en: "Flamingo figurine", pl: "Figurka flaminga" } },
+  { id: "w1", type: "weapons", region: "grassrivers", x: -3045, y: -3843, title: { ru: "Дробовик в хижине", en: "Shack shotgun", pl: "Strzelba w chacie" }, guide: "free-shotgun" },
+  { id: "c2", type: "money", region: "vice-city", x: 1600, y: 0, title: { ru: "Пробежка Ocean Drive", en: "Ocean Drive jog", pl: "Bieg Ocean Drive" }, guide: "max-stamina" },
+  { id: "b1", type: "money", region: "vice-city", x: -800, y: 0, title: { ru: "Клуб в Little Cuba", en: "Little Cuba club", pl: "Klub w Little Cuba" }, guide: "nightclub-buy" },
+  { id: "b2", type: "gangs", region: "leonida-keys", x: -2585, y: -6190, title: { ru: "Пристань Брайана", en: "Brian's marina", pl: "Przystań Briana" }, guide: "smuggling-run" },
+  { id: "m1", type: "money", region: "leonida-keys", x: -1996, y: -5403, title: { ru: "Пристань Duck Key", en: "Duck Key marina", pl: "Przystań Duck Key" }, guide: "boat-deliveries" },
 ];
 
 export type Vehicle = {

@@ -83,7 +83,11 @@
     "noGuide": "Brak poradnika",
     "shown": "Punktów na mapie: {n}",
     "zoomHint": "Przybliżaj kółkiem myszy lub dwoma palcami.",
-    "demoImage": "Pod punktami jest na razie szkic. Prawdziwą mapę gry podłącza się jednym obrazem."
+    "demoImage": "Punkty na mapie to dane demo.",
+    "allRegions": "Cała Leonida",
+    "regions": "Regiony",
+    "credit": "Mapa i regiony",
+    "pointsIn": "Punktów w regionie: {n}"
   },
   "vehicles": {
     "title": "Pojazdy",

@@ -96,7 +96,7 @@ a.sign:hover, a.sign:focus-visible {
 .hero-swap { animation: hero-swap 0.35s ease-out both; }
 
 /* Leaflet in the site's colours */
-.leonida-map.leaflet-container { background: #160c2c; font-family: var(--font-body); }
+.leonida-map.leaflet-container { background: #2f90b0; font-family: var(--font-body); }
 .leonida-map .leaflet-popup-content-wrapper { background: var(--color-night-2); color: var(--color-sand); border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
 .leonida-map .leaflet-popup-tip { background: var(--color-night-2); }
 .leonida-map .leaflet-popup-content { margin: 14px 18px; font-size: 15px; line-height: 1.4; }
@@ -125,3 +125,17 @@ a.sign:hover, a.sign:focus-visible {
 .nice-scroll::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 999px; }
 .nice-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-mist); }
 .nice-scroll::-webkit-scrollbar-button { display: none; height: 0; }
+
+/* Region names on the map */
+.leonida-map .region-label {
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+  color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(20, 10, 38, 0.9), 0 0 8px rgba(20, 10, 38, 0.7);
+  transition: opacity 0.2s ease;
+}
+.leonida-map .region-label::before { display: none; }
+.leonida-map .region-label.is-dim { opacity: 0.35; }
+.leonida-map .leaflet-control-attribution {
+  background: rgba(20, 10, 38, 0.75); color: var(--color-mist); font-size: 11px; border-radius: 8px 0 0 0; padding: 2px 8px;
+}
+.leonida-map .leaflet-control-attribution a { color: var(--color-aqua); }

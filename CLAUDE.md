@@ -64,7 +64,10 @@ gta6-wiki/
 - Видео: `VideoFacade` — превью (YouTube: `i.ytimg.com/vi/{id}/hqdefault.jpg`, TikTok: `thumbnail` из oEmbed), iframe грузится только по клику (`youtube-nocookie.com`, `tiktok.com/player/v1`).
 - Фото машин: `Vehicle.photo` (свои скриншоты → Supabase Storage). Пока фото нет, рисуется неоновый силуэт `VehicleArt`.
 - Внешние картинки рендерятся через `SafeImg`: если не загрузились, под ними видна сгенерированная обложка.
-- Карта: Leaflet, `CRS.Simple`. Источник картинки/тайлов — `apps/web/lib/map-config.ts`. Координаты точек — пиксели картинки; `/map?debug=1` показывает координаты по клику.
+- Карта: Leaflet, `CRS.Simple`. Подложка — тайлы слоя «day» карты GTA VI от **GTADB.ORG and contributors, CC BY 4.0** (`apps/web/public/map/tiles/day/{z}/{z},{y},{x}.jpg`, зум 0–4, ~12 МБ; глубже — апскейл, при необходимости уровни 5–6 из репозитория `rolux/gtadb.org` в Storage). Авторство обязательно и выводится в углу карты и на превью главной.
+- Координаты везде — **игровые метры** как у gtadb (x на восток, y на север). Перевод в Leaflet — `gameToLatLng()` в `apps/web/lib/map-config.ts`. `/map?debug=1` показывает координаты по клику и позволяет нарисовать полигон (для правки границ).
+- Районы (`apps/web/lib/regions.ts` + `regions-geo.json`): Vice City, Leonida Keys, Grassrivers, Port Gellhorn, Ambrosia, Mount Kalaga. Границы приблизительные: обратный геокодер gtadb по сетке 800 м (округ + населённый пункт) + береговая линия из тайлов. Пересборка — `scripts/regions/`. Клик по району/чипу → приближение, фильтр точек, `?region=slug`.
+- Места gtadb (4380 landmarks, CC BY 4.0) доступны через `api.gtadb.org/landmarks?gta=6` — импорт в `map_locations` на этапе бэкенда.
 - Официальный арт и карту Rockstar не перерисовываем. Настоящая карта подключается только из источника, который нам разрешено использовать.
 
 ## Модель данных (черновик)

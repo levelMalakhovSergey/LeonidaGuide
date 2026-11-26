@@ -83,7 +83,11 @@
     "noGuide": "No guide yet",
     "shown": "Points on map: {n}",
     "zoomHint": "Zoom with the mouse wheel or two fingers.",
-    "demoImage": "A placeholder sketch sits under the points for now. The real game map plugs in as one image."
+    "demoImage": "Map points are demo data.",
+    "allRegions": "All of Leonida",
+    "regions": "Regions",
+    "credit": "Map & regions",
+    "pointsIn": "Points in region: {n}"
   },
   "vehicles": {
     "title": "Vehicles",

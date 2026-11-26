@@ -28,6 +28,10 @@ pnpm build && pnpm --filter web start
 - `scripts/make-preview.sh` — static export for hosted previews
 - `.claude/agents/` — Claude Code subagents: designer, frontend-dev, backend-dev, qa-tester
 
+## Credits
+
+GTA VI map tiles, region data and landmarks: GTADB.ORG and contributors — https://map.gtadb.org — CC BY 4.0. Region outlines are derived (approximated) from that data.
+
 ## Disclaimer
 
 Fan site. Not affiliated with Rockstar Games or Take-Two Interactive. Video creators are credited in every guide.

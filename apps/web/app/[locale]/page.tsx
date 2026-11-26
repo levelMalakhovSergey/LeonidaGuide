@@ -4,9 +4,9 @@ import { Sunset } from "@/components/Sunset";
 import { HeroPanel } from "@/components/HeroPanel";
 import { Shell } from "@/components/Shell";
 import { GuideCard } from "@/components/GuideCard";
-import { MapArt } from "@/components/MapArt";
 import { Icon } from "@/components/Icon";
 import { categories, chapters, guides, mapPoints, mapPointTypes, t } from "@/lib/data";
+import { PREVIEW, gameToBoxFraction } from "@/lib/map-config";
 
 const popular: Record<string, string[]> = {
   ru: ["Adder", "деньги", "НЛО", "ракушки"],
@@ -81,12 +81,22 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               <Icon name="map" size={18} />{tr("mapCta")}
             </Link>
           </div>
-          <div className="aspect-square max-h-[420px] w-full md:aspect-auto md:h-[420px]">
-            <MapArt labels={false}>
-              {mapPoints.map((p) => (
-                <circle key={p.id} cx={p.x} cy={p.y} r="12" fill={colorOf[p.type]} stroke="#140a26" strokeWidth="4" />
-              ))}
-            </MapArt>
+          <div className="relative flex h-[420px] w-full items-center justify-center overflow-hidden" style={{ background: "#2f90b0" }}>
+            <div className="relative aspect-[680/880] h-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={PREVIEW.src} alt="" className="absolute inset-0 h-full w-full" />
+              {mapPoints.map((p) => {
+                const f = gameToBoxFraction(p.x, p.y, PREVIEW.box);
+                return (
+                  <span key={p.id} aria-hidden="true" className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-night"
+                    style={{ left: `${f.left * 100}%`, top: `${f.top * 100}%`, background: colorOf[p.type] }} />
+                );
+              })}
+            </div>
+            <a href="https://map.gtadb.org" target="_blank" rel="noopener noreferrer"
+              className="absolute bottom-0 right-0 rounded-tl-lg bg-night/75 px-2 py-0.5 text-[11px] text-mist hover:text-aqua">
+              Map: GTADB.ORG (CC BY 4.0)
+            </a>
           </div>
         </section>
       </Shell>
