@@ -172,4 +172,9 @@ a.sign:hover, a.sign:focus-visible {
 .leonida-map .lp-meta { margin: 0 0 4px; font-size: 13px; color: var(--color-mist); }
 .leonida-map .lp-meta span { color: var(--color-sand); }
 .leonida-map .lp-ok { color: var(--color-palm); }
+.leonida-map .lp-text { margin: 4px 0 8px; font-size: 14px; line-height: 1.45; color: var(--color-sand); }
+.leonida-map .lp-src { color: var(--color-aqua); text-decoration: underline; text-underline-offset: 2px; }
+.leonida-map .lp-confirmed::before, .leonida-map .lp-reported::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
+.leonida-map .lp-confirmed::before { background: var(--color-palm); }
+.leonida-map .lp-reported::before { background: var(--color-sunset); }
 .leonida-map .lp-ext { display: inline-block; margin-top: 4px; color: var(--color-aqua); font-weight: 700; font-size: 14px; }

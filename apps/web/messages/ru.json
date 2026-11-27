@@ -101,11 +101,20 @@
     "realWorld": "Прототип",
     "interior": "Можно зайти внутрь",
     "openGtadb": "Подробнее на gtadb.org",
+    "approx": "Место примерное, радиус ~{r} м",
+    "sources": "Источники",
+    "reported": "Пока одно сообщение — проверяем",
+    "confirmed": "Подтверждено несколькими источниками",
     "placesSource": "Места: GTADB.ORG (CC BY 4.0)",
     "groupBasic": "Базовые объекты",
     "basicHint": "Есть на карте в игре, поэтому скрыты по умолчанию.",
     "showBasic": "Показать все",
-    "hideBasic": "Скрыть"
+    "hideBasic": "Скрыть",
+    "showItems": "Показать список: {name}",
+    "hideItems": "Скрыть список: {name}",
+    "markItem": "Отметить «{name}» найденным",
+    "unmarkItem": "Снять отметку с «{name}»",
+    "showOnMap": "Показать на карте"
   },
   "vehicles": {
     "title": "Транспорт",

@@ -101,11 +101,20 @@
     "realWorld": "Pierwowzór",
     "interior": "Można wejść do środka",
     "openGtadb": "Więcej na gtadb.org",
+    "approx": "Miejsce przybliżone, promień ~{r} m",
+    "sources": "Źródła",
+    "reported": "Na razie jedno zgłoszenie — sprawdzamy",
+    "confirmed": "Potwierdzone przez kilka źródeł",
     "placesSource": "Miejsca: GTADB.ORG (CC BY 4.0)",
     "groupBasic": "Obiekty podstawowe",
     "basicHint": "Są na mapie w grze, więc domyślnie ukryte.",
     "showBasic": "Pokaż wszystkie",
-    "hideBasic": "Ukryj"
+    "hideBasic": "Ukryj",
+    "showItems": "Pokaż listę: {name}",
+    "hideItems": "Ukryj listę: {name}",
+    "markItem": "Oznacz „{name}” jako znalezione",
+    "unmarkItem": "Odznacz „{name}”",
+    "showOnMap": "Pokaż na mapie"
   },
   "vehicles": {
     "title": "Pojazdy",

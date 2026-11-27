@@ -101,11 +101,20 @@
     "realWorld": "Real-world",
     "interior": "Enterable",
     "openGtadb": "More on gtadb.org",
+    "approx": "Approximate spot, within ~{r} m",
+    "sources": "Sources",
+    "reported": "Single report — still checking",
+    "confirmed": "Confirmed by several sources",
     "placesSource": "Places: GTADB.ORG (CC BY 4.0)",
     "groupBasic": "Basic objects",
     "basicHint": "Already on the in-game map, so hidden by default.",
     "showBasic": "Show all",
-    "hideBasic": "Hide"
+    "hideBasic": "Hide",
+    "showItems": "Show list: {name}",
+    "hideItems": "Hide list: {name}",
+    "markItem": "Mark “{name}” as found",
+    "unmarkItem": "Unmark “{name}”",
+    "showOnMap": "Show on map"
   },
   "vehicles": {
     "title": "Vehicles",

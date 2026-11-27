@@ -246,7 +246,7 @@ export const chapters: Chapter[] = [
     missions: [{ title: { ru: "Последняя поездка", en: "Last Ride", pl: "Ostatnia jazda" } }] },
 ];
 
-export type GuidePointType = "vehicles" | "easter-eggs" | "gangs" | "collectibles" | "weapons" | "money";
+export type GuidePointType = "vehicles" | "easter-eggs" | "gangs" | "collectibles" | "weapons" | "money" | "meteorites";
 /** Places imported from gtadb.org (CC BY 4.0) — see lib/places.ts. Groups: places (not on the in-game map) and basic (hidden by default). */
 export type PlaceType = "sights" | "hotels" | "services" | "shops" | "transport" | "interiors" | "nature";
 export type MapPointType = GuidePointType | PlaceType;
@@ -258,7 +258,8 @@ export const mapPointTypes: { type: MapPointType; group: MapGroup; color: string
   { type: "gangs", group: "guides", color: "#ff3f8e", name: { ru: "Банды", en: "Gangs", pl: "Gangi" } },
   { type: "collectibles", group: "guides", color: "#7ee8fa", name: { ru: "Коллекции", en: "Collectibles", pl: "Znajdźki" } },
   { type: "weapons", group: "guides", color: "#ffd166", name: { ru: "Оружие", en: "Weapons", pl: "Broń" } },
-  { type: "money", group: "guides", color: "#5cf29a", name: { ru: "Заработок", en: "Money", pl: "Zarobek" } },
+  { type: "money", group: "guides", color: "#5cf29a", name: { ru: "Ограбления", en: "Robberies", pl: "Napady" } },
+  { type: "meteorites", group: "guides", color: "#ff7ad9", name: { ru: "Метеориты", en: "Meteorites", pl: "Meteoryty" } },
   { type: "hotels", group: "places", color: "#ffe3a3", name: { ru: "Отели", en: "Hotels", pl: "Hotele" } },
   { type: "sights", group: "places", color: "#9be7ff", name: { ru: "Прототипы", en: "Real-world", pl: "Pierwowzory" } },
   { type: "services", group: "basic", color: "#ff6b6b", name: { ru: "Сервисы", en: "Services", pl: "Usługi" } },
@@ -273,6 +274,8 @@ export type MapPoint = {
   id: string; type: MapPointType; region: RegionSlug; x: number; y: number; title: L; guide?: string;
   /** Set for places imported from gtadb.org. */
   gtadb?: { id: string; area: string; real: string; interior: boolean; named: boolean };
+  /** Set for curated finds (lib/finds.ts): our own description, sources, and how sure we are of the spot. */
+  find?: { text: L; status: "confirmed" | "reported"; sources: string[]; r: number };
 };
 export const mapPoints: MapPoint[] = [
   { id: "v1", type: "vehicles", region: "vice-city", x: -800, y: -800, title: { ru: "Truffade Adder", en: "Truffade Adder", pl: "Truffade Adder" }, guide: "truffade-adder" },

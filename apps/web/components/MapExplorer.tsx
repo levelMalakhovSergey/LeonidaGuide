@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { guideBySlug, mapPoints, mapPointTypes, t, type MapPoint, type MapPointType } from "@/lib/data";
 import { gtadbUrl, places } from "@/lib/places";
+import { finds, sourceHost } from "@/lib/finds";
 import { mapIconPaths, mapIconSvg } from "@/lib/map-icons";
 import { useFound } from "@/lib/found";
 import { MAP, gameToLatLng, latLngToGame } from "@/lib/map-config";
@@ -19,8 +20,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // 1×1 sea-coloured pixel for tiles outside the stored range.
 /** Basic objects (already on the in-game map) start hidden. */
 const DEFAULT_ON = mapPointTypes.filter((m) => m.group !== "basic").map((m) => m.type);
-/** Guide points first, then gtadb places. */
-const ALL: MapPoint[] = [...mapPoints, ...places];
+/** Guide points, then curated finds, then gtadb places. */
+const ALL: MapPoint[] = [...mapPoints, ...finds, ...places];
 const SEA_TILE = "data:image/gif;base64,R0lGODlhAQABAPAAAC+QsAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==";
 
 function TypeIcon({ type, color }: { type: MapPointType; color: string }) {
@@ -47,6 +48,8 @@ export function MapExplorer() {
   const [ready, setReady] = useState(false);
   const [on, setOn] = useState<Set<MapPointType>>(new Set(DEFAULT_ON));
   const [hideFound, setHideFound] = useState(false);
+  /** Types whose item list is expanded in the sidebar. */
+  const [expanded, setExpanded] = useState<Set<MapPointType>>(new Set());
   const [region, setRegion] = useState<RegionSlug | null>(null);
   const [debug, setDebug] = useState<{ last?: string; poly: [number, number][] } | null>(null);
 
@@ -79,9 +82,14 @@ export function MapExplorer() {
     const place = g ? `${g.area && g.named ? `<p class="lp-meta">${esc(g.area)}</p>` : ""}
       ${g.real ? `<p class="lp-meta"><span>${esc(tr("realWorld"))}:</span> ${esc(g.real)}</p>` : ""}
       <a class="lp-ext" href="${gtadbUrl(g.id)}" target="_blank" rel="noopener noreferrer">${esc(tr("openGtadb"))} ↗</a>` : "";
+    const f = p.find;
+    const find = f ? `<p class="lp-text">${esc(t(f.text, locale))}</p>
+      <p class="lp-meta lp-${f.status}">${esc(tr(f.status))}. ${esc(tr("approx", { r: f.r }))}</p>
+      <p class="lp-meta"><span>${esc(tr("sources"))}:</span> ${f.sources.map((u) =>
+        `<a class="lp-src" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(sourceHost(u))}</a>`).join(", ")}</p>` : "";
     return `<p class="lp-type" style="color:${color[p.type]}">${esc(typeName(p.type))}</p>
       <p class="lp-title">${esc(t(p.title, locale))}</p>
-      ${g ? place : guide ? `<button type="button" class="lp-link" data-href="/guide/${esc(guide.slug)}">${esc(tr("openGuide"))}</button>` : `<p class="lp-none">${esc(tr("noGuide"))}</p>`}
+      ${f ? find : g ? place : guide ? `<button type="button" class="lp-link" data-href="/guide/${esc(guide.slug)}">${esc(tr("openGuide"))}</button>` : `<p class="lp-none">${esc(tr("noGuide"))}</p>`}
       <button type="button" class="lp-found${isFound ? " is-found" : ""}" data-id="${esc(p.id)}">${
         isFound ? `✓ ${esc(tr("found"))} · <u>${esc(tr("unmark"))}</u>` : esc(tr("markFound"))}</button>`;
   };
@@ -146,6 +154,13 @@ export function MapExplorer() {
         const mk = leaflet.marker(gameToLatLng(p.x, p.y), { icon: icon(p, false), keyboard: true, title: t(p.title, locale) })
           .bindPopup(() => popupHtml(p), { closeButton: true, autoPanPadding: [24, 24] })
           .bindTooltip(esc(t(p.title, locale)), { direction: "top" });
+        // Curated finds are approximate: show the search area while the popup is open.
+        if (p.find) {
+          const area = leaflet.circle(gameToLatLng(p.x, p.y), {
+            radius: p.find.r / 32, color: color[p.type], weight: 1.5, dashArray: "5 5", fillOpacity: 0.08, interactive: false,
+          });
+          mk.on("popupopen", () => area.addTo(m)).on("popupclose", () => area.remove());
+        }
         markers.current.set(p.id, mk);
       }
 
@@ -325,8 +340,11 @@ export function MapExplorer() {
                 const all = ALL.filter((p) => p.type === m.type && inRegion(p));
                 const got = all.filter((p) => found.has(p.id)).length;
                 const name = t(m.name, locale);
+                const isOpen = expanded.has(m.type);
+                const listId = `type-list-${m.type}`;
                 return (
-                  <div key={m.type} className={`group flex h-11 items-center rounded-xl border transition-colors ${active ? "border-transparent bg-panel" : "border-line opacity-60"}`}>
+                  <div key={m.type} className="flex flex-col">
+                  <div className={`group flex h-11 items-center rounded-xl border transition-colors ${active ? "border-transparent bg-panel" : "border-line opacity-60"}`}>
                     <button type="button" aria-pressed={active} onClick={() => toggle(m.type)}
                       className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 pr-2 text-left text-sm font-semibold">
                       <TypeIcon type={m.type} color={m.color} />
@@ -338,6 +356,34 @@ export function MapExplorer() {
                       className="mr-1 inline-flex h-8 items-center rounded-lg px-2 text-xs font-semibold text-aqua hover:bg-night [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100">
                       {tr("only")}
                     </button>
+                    {/* Expand: the type's own points, each with a "found" checkbox and a jump-to button */}
+                    <button type="button" aria-expanded={isOpen} aria-controls={listId} disabled={all.length === 0}
+                      aria-label={tr(isOpen ? "hideItems" : "showItems", { name })}
+                      onClick={() => setExpanded((e) => { const n = new Set(e); if (n.has(m.type)) n.delete(m.type); else n.add(m.type); return n; })}
+                      className="mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-mist hover:bg-night hover:text-sand disabled:opacity-30">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                        className={`transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </button>
+                  </div>
+                  {isOpen && (
+                    <ul id={listId} className="nice-scroll mt-1 ml-3 flex max-h-64 flex-col gap-0.5 overflow-y-auto border-l border-line pl-2 pr-1">
+                      {[...all].sort((a, b) => t(a.title, locale).localeCompare(t(b.title, locale), locale)).map((p) => {
+                        const done = found.has(p.id);
+                        return (
+                          <li key={p.id} className="flex items-center gap-1">
+                            <label className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center">
+                              <input type="checkbox" checked={done} onChange={() => toggleFound(p.id)} className="h-4 w-4 accent-[#5cf29a]"
+                                aria-label={tr(done ? "unmarkItem" : "markItem", { name: t(p.title, locale) })} />
+                            </label>
+                            <button type="button" onClick={() => focus(p)} title={tr("showOnMap")}
+                              className={`min-w-0 flex-1 truncate rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-panel ${done ? "text-mist line-through" : ""}`}>
+                              {t(p.title, locale)}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                   </div>
                 );
               })}

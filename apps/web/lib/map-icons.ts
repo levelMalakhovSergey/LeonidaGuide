@@ -14,6 +14,8 @@ export const mapIconPaths: Record<MapPointType, string> = {
   weapons: "M12 2.5v4 M12 17.5v4 M2.5 12h4 M17.5 12h4 M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4 M12 11.2a.8.8 0 1 0 0 1.6a.8.8 0 1 0 0-1.6",
   // banknote with $
   money: "M3 7h18v10H3z M12 9.2v5.6 M13.8 10.3c-.3-.6-1-1-1.8-1-1 0-1.8.5-1.8 1.3s.8 1.1 1.8 1.4 1.8.7 1.8 1.5-.8 1.3-1.8 1.3c-.9 0-1.6-.4-1.9-1 M6 10v.01 M18 14v.01",
+  // falling meteor: rock with a tail
+  meteorites: "M14.5 9.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9 M11.3 10.8L4 3.5 M14.2 9.6L9 4.4 M10.4 13.8L5.2 8.6 M13.2 13.4h.01 M16 15.6h.01",
   // camera — "see the real-world prototype"
   sights: "M4 8.5h3.2l1.8-2.5h6l1.8 2.5H20V19H4z M12 10.5a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8",
   // bed
