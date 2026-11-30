@@ -48,8 +48,8 @@ gta6-wiki/
 │       ├── pipeline/        # fetch → dedupe → enrich → generate → save draft
 │       └── prompts/         # промпты для Claude (версионируются)
 ├── packages/
-│   ├── db/                  # Drizzle-схема, миграции, клиент
-│   └── shared/              # Zod-схемы, типы, константы категорий
+│   ├── db/                  # @leonida/db: Drizzle-схема, миграции (+RLS), клиент, сид
+│   └── shared/              # @leonida/shared: Zod-схемы (разбор Gemini, ответ Claude), локали, категории
 └── .claude/agents/          # субагенты: designer, frontend-dev, backend-dev, qa-tester
 ```
 
@@ -69,21 +69,25 @@ gta6-wiki/
 - Районы (`apps/web/lib/regions.ts` + `regions-geo.json`): Vice City, Leonida Keys, Grassrivers, Port Gellhorn, Ambrosia, Mount Kalaga. Границы приблизительные: обратный геокодер gtadb по сетке 800 м (округ + населённый пункт) + береговая линия из тайлов. Пересборка — `scripts/regions/`. Клик по району/чипу → приближение, фильтр точек, `?region=slug`.
 - Точки: `L.marker` с `divIcon` + `leaflet.markercluster` (группировка при отдалении — обязательно, точек будут тысячи). Фильтры по типу с кнопкой «Только», «Скрыть найденное».
 - «Найдено» — отметки в `localStorage` (`apps/web/lib/found.ts`, хук `useFound`), счётчики «X из N» по типу и району. Без аккаунтов.
-- **Принцип карты: по умолчанию показываем только то, чего нет на карте в самой игре** — точки из гайдов и места-прототипы (ориентиры и отели с реальным прототипом). **Базовые объекты** (сервисы, магазины, транспорт, интерьеры, природа — их игра и так показывает) импортируются, но скрыты, пока посетитель их не включит (группа `basic` в `mapPointTypes`).
+- **Принцип карты: по умолчанию показываем только то, чего нет на карте в самой игре** — точки из гайдов и находки (группа `guides`). Места-прототипы и отели (группа `places`) включаются вручную. Попап — краткое описание + кнопка «Подробнее» на страницу точки; источники и ссылка на gtadb показываются только на странице, не в попапе. **Базовые объекты** (сервисы, магазины, транспорт, интерьеры, природа — их игра и так показывает) импортируются, но скрыты, пока посетитель их не включит (группа `basic` в `mapPointTypes`).
 - **Места gtadb** (GTA VI Landmarks Data, CC BY 4.0): `scripts/gtadb/import_landmarks.py <gtadb>/map/data/6/landmarks.json` → `apps/web/lib/places.json` (≈820 мест; реальный прототип и ссылка `map.gtadb.org/#VI,L123`). Подключаются только картой (`lib/places.ts`). На этапе бэкенда — переезд в `map_locations` и периодическое обновление. Фото из gtadb не берём: кадры из трейлеров (Rockstar) и уличные фото с неясными правами.
 - **Находки** (`apps/web/lib/finds.json`, собирается `scripts/finds/build_finds.py`): секреты, редкие машины, уникальное оружие, ограбления, метеориты — факты из нескольких публичных гайдов, описание своими словами, у каждой точки список источников, статус `confirmed|reported` и радиус неточности `r` (м, рисуется пунктирным кругом при открытии попапа). Координаты — по названиям мест из gtadb. После запуска бэкенда — переезд в `map_locations`, точность правит админ через `/map?debug=1`.
 - **Страницы точек:** `/[locale]/<section>/<slug>` — разделы `vehicles`, `secrets`, `weapons`, `robberies`, `meteorites`, `gangs`, `collectibles`, `places`, `workshops`. Тонкие роуты в `app/[locale]/<section>/[slug]/page.tsx`, вся логика — `components/point/PointPage.tsx`; правила (какой точке нужна страница, slug из английского названия, «рядом») — `lib/points.ts`. Ключ точки — постоянный `id` (отметки «найдено», `/map?point=`), slug только для URL; при переименовании в БД — 301 со старого slug. Базовые места (заправки, остановки, магазины) страниц не имеют — в попапе однострочное описание по `kind` из gtadb. Специализированные мастерские (`#modshop`) — страница с блоком «Модификации» (`lib/workshops.ts`). Страницы без своего текста — `noindex`, пока не появится описание.
 - Иконки точек — свои (`apps/web/lib/map-icons.ts`, линейные 24×24), не игровые блипы. Точки гайдов — круглые значки 30 px, места — квадратные 24 px.
 - Официальный арт и карту Rockstar не перерисовываем. Настоящая карта подключается только из источника, который нам разрешено использовать.
 
-## Модель данных (черновик)
+## Модель данных
 
-- `sources`: id, platform (`youtube` | `tiktok`), external_id (unique с platform), url, author_name, author_url, title, description, thumbnail_url, duration_sec, published_at, raw (jsonb), fetched_at, processed_at
-- `posts`: id, slug, category_id, status (`draft` | `approved` | `published` | `rejected`), cover_image_url, source_id, game_version, created_at, published_at, reviewed_by
-- `post_translations`: post_id, locale (`ru` | `en` | `pl`), title, summary, steps (jsonb: массив шагов `{text, image_url?}`), body_md, search_vector
-- `categories`: id, slug, icon, sort_order + `category_translations`
-- `tags`, `post_tags`
-- `map_locations` (фаза 3): id, post_id?, type, x, y, title_i18n (jsonb)
+Схема — `packages/db/src/schema.ts` (Drizzle), миграции — `packages/db/migrations/` (SQL, проверяются глазами перед `db:migrate`). RLS — отдельная миграция `0001_rls.sql`.
+
+- `sources`: видео — platform + external_id (unique), автор, метаданные, `raw` (ответ API), `analysis` (разбор Gemini), `stage` (`fetched → analyzed → generated | skipped | failed`), `error`, `prompt_version`, `topic_id`.
+- `posts`: slug, category_id, status (`draft | approved | published | rejected`), `topic_key` (склейка дублей), cover, game_version, reviewed_by/at. Источники — через `post_sources` (у поста может быть несколько видео, одно `is_primary`).
+- `post_translations`: post_id + locale (PK), title, summary, steps (jsonb `{text, videoSec?, imageUrl?}`), body_md, `search_vector` (generated: ru → `russian`, en → `english`, pl → `simple` — польского словаря в Postgres нет).
+- `categories` + `category_translations` (сид из `packages/shared`), `tags` (name jsonb по языкам) + `post_tags`.
+- `topics`: темы для поиска видео (aliases по языкам, status, source_hint — только для нас).
+- `map_locations`: id — постоянный (как в `lib/points.ts`), slug, type, region, x/y (игровые метры), radius_m, title/text (jsonb по языкам), sources, post_id?, status (`draft | published | hidden`).
+- `admin_emails` — allowlist для `/admin` (заполняется `pnpm db:seed` из `ADMIN_EMAILS`, через API не меняется). `api_usage` — расход квот по дням (youtube/gemini/claude).
+- **RLS:** аноним и обычный вошедший пользователь читают только опубликованное (посты, их переводы/теги/источники, точки) и справочники; `public.is_admin()` (email из JWT есть в `admin_emails`) — читает и пишет всё, кроме `admin_emails`. Воркер ходит с secret key / `DATABASE_URL` — RLS не действует. Тесты RLS — `packages/db/test/db.test.ts` (PGlite + заглушка схемы `auth`).
 
 ## Категории
 
@@ -97,6 +101,8 @@ gta6-wiki/
 3. **Enrich:** `videos.list` для метаданных (описание, теги, главы). **Решение (2026-11-26): видео «смотрит» Gemini API** — ссылка на публичное YouTube-видео передаётся модели напрямую (видео и звук), без скачивания. Gemini возвращает по Zod-схеме: что показано, шаги с таймкодами, названия машин/мест/предметов, текст с экрана. Лимиты: только публичные видео, одно видео на запрос, ~8 часов видео в день на бесплатном уровне — для Shorts это сотни роликов. yt-dlp, скачивание видео и неофициальные эндпоинты субтитров не используем. TikTok (фаза 2): Gemini по ссылке TikTok не работает — там гайд строится по oEmbed-метаданным + описанию от админа.
 4. **Generate:** Claude получает метаданные и разбор от Gemini и возвращает строго по Zod-схеме: категорию, теги, `relevance` (гайд это или мусор), переводы ru/en/pl (title, summary, steps). Нерелевантное отбрасывается.
 5. **Save:** пост со статусом `draft` и ссылкой на источник появляется в очереди `/admin`.
+
+**Реализовано (2026-11-30):** обработка одного ролика — `pnpm worker:run --video <ссылка|id> [--force]` (`apps/worker/src/pipeline/process-video.ts`). Шаги: `videos.list` (1 ед. квоты; отсекаются непубличные, без embed, длиннее 8 мин) → Gemini по URL (`analyze.ts`, ответ — JSON по `videoAnalysisSchema`) → если не GTA VI или не гайд — `skipped` без вызова Claude → Claude (`generate.ts`, structured outputs через `messages.parse` + `zodOutputFormat(generatedGuideSchema)`) → `save.ts` в одной транзакции: тот же `topicKey` у неотклонённого поста → видео добавляется вторым источником, иначе новый `draft` (slug из en-заголовка, уникальный), 3 перевода, теги. Ошибка → `sources.stage = failed` + текст ошибки, разбор Gemini сохраняется. Расход — `api_usage` (YouTube — единицы квоты, LLM — токены). Модели — `GEMINI_MODEL` / `CLAUDE_MODEL` (по умолчанию `gemini-2.5-flash`, `claude-sonnet-5-5`). Промпты — `apps/worker/prompts/*.vN.md`, версия пишется в `sources.prompt_version`; метаданные видео передаются Claude как данные в тегах (защита от инструкций в описании). Тесты — `apps/worker/test/pipeline.test.ts` (PGlite + фейковые YouTube/Gemini/Claude). Дальше: пакетный поиск (`search.list` + topics) и cron в GitHub Actions.
 
 ## Дизайн
 
@@ -117,7 +123,7 @@ gta6-wiki/
 
 - TypeScript strict, без `any`. Все внешние данные (API, LLM, формы) проходят через Zod.
 - Server Components по умолчанию, `"use client"` только там, где нужна интерактивность.
-- Секреты только в `.env.local` / GitHub Secrets: `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `YOUTUBE_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Service role ключ никогда не попадает в клиентский бандл.
+- Секреты только в `.env.local` (корень репо, шаблон — `.env.example`) / GitHub Secrets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (новый формат вместо anon key), `SUPABASE_SECRET_KEY` (вместо service_role; legacy-ключи Supabase отключает в 2027), `DATABASE_URL`, `ADMIN_EMAILS`, `YOUTUBE_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`. Secret key и `DATABASE_URL` никогда не попадают в клиентский бандл и в переменные `NEXT_PUBLIC_*`. `.gitignore` игнорирует все `.env*`, кроме `.env.example`.
 - RLS в Supabase: аноним читает только `published`, писать может только service role и админ.
 - Строки интерфейса только через next-intl, без хардкода текста в компонентах.
 - Каждая фича идёт с тестами. Промпты лежат в файлах и версионируются, LLM-вызовы в тестах мокаются.
@@ -131,8 +137,10 @@ pnpm build
 pnpm lint && pnpm typecheck
 pnpm test           # vitest
 pnpm test:e2e       # playwright
-pnpm db:generate    # drizzle-kit generate
-pnpm db:migrate
+pnpm db:generate    # drizzle-kit generate → новая SQL-миграция в packages/db/migrations
+pnpm db:migrate     # применить миграции к DATABASE_URL
+pnpm db:seed        # категории + ADMIN_EMAILS (идемпотентно)
+pnpm db:studio      # drizzle studio
 pnpm worker:run     # один прогон конвейера локально
 ```
 

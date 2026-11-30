@@ -103,8 +103,15 @@ a.sign:hover, a.sign:focus-visible {
 .leonida-map .leaflet-popup-close-button { color: var(--color-mist) !important; }
 .leonida-map .lp-type { margin: 0; font-size: 12px; font-weight: 700; }
 .leonida-map .lp-title { margin: 2px 0 8px; font-weight: 700; }
-.leonida-map .lp-link { color: var(--color-aqua); font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
-.leonida-map .lp-link:hover { text-decoration: underline; }
+/* Primary popup action: solid button that leads to the point's page (or its guide) */
+.leonida-map .lp-link {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; margin-top: 10px;
+  padding: 8px 12px; border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700;
+  background: var(--color-sand); color: var(--color-night); transition: background-color 0.15s, box-shadow 0.15s;
+}
+.leonida-map .lp-link:hover { background: var(--color-aqua); box-shadow: 0 0 14px rgba(47, 227, 224, 0.45); }
+.leonida-map .lp-link:focus-visible { outline: 2px solid var(--color-aqua); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .leonida-map .lp-link { transition: none; } }
 .leonida-map .lp-none { margin: 0; color: var(--color-mist); font-size: 14px; }
 .leonida-map .leaflet-bar a { background: var(--color-night-2); color: var(--color-sand); border-color: var(--color-line); width: 36px; height: 36px; line-height: 36px; }
 .leonida-map .leaflet-bar a:hover { background: var(--color-panel); color: var(--color-aqua); }
@@ -162,7 +169,7 @@ a.sign:hover, a.sign:focus-visible {
 }
 .leonida-map .leaflet-cluster-anim .leaflet-marker-icon { transition: transform 0.3s ease-out, opacity 0.3s ease-in; }
 .leonida-map .lp-found {
-  display: block; margin-top: 8px; padding: 6px 10px; border-radius: 8px; width: 100%; text-align: left;
+  display: block; margin-top: 6px; min-height: 40px; padding: 8px 12px; border-radius: 10px; width: 100%; text-align: center;
   background: var(--color-panel); color: var(--color-sand); border: 1px solid var(--color-line); font: inherit; font-size: 14px; cursor: pointer;
 }
 .leonida-map .lp-found:hover { border-color: var(--color-palm); }

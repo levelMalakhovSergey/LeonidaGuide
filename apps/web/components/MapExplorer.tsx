@@ -7,8 +7,6 @@ import type { Map as LMap, Marker, MarkerClusterGroup, Polygon as LPolygon, Tool
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { guideBySlug, mapPointTypes, t, type MapPoint, type MapPointType } from "@/lib/data";
-import { gtadbUrl } from "@/lib/places";
-import { sourceHost } from "@/lib/finds";
 import { allPoints, placeKindText, pointHref } from "@/lib/points";
 import { mapIconPaths, mapIconSvg } from "@/lib/map-icons";
 import { useFound } from "@/lib/found";
@@ -19,8 +17,8 @@ type Leaflet = typeof import("leaflet");
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 // 1×1 sea-coloured pixel for tiles outside the stored range.
-/** Basic objects (already on the in-game map) start hidden. */
-const DEFAULT_ON = mapPointTypes.filter((m) => m.group !== "basic").map((m) => m.type);
+/** Only guide points and finds start visible; prototypes, hotels and basic objects are opt-in. */
+const DEFAULT_ON = mapPointTypes.filter((m) => m.group === "guides").map((m) => m.type);
 const ALL: MapPoint[] = allPoints;
 const SEA_TILE = "data:image/gif;base64,R0lGODlhAQABAPAAAC+QsAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==";
 
@@ -80,15 +78,12 @@ export function MapExplorer() {
     const isFound = live.current.found.has(p.id);
     const g = p.gtadb;
     const place = g ? `${g.area && g.named ? `<p class="lp-meta">${esc(g.area)}</p>` : ""}
-      ${g.real ? `<p class="lp-meta"><span>${esc(tr("realWorld"))}:</span> ${esc(g.real)}</p>` : ""}
-      <a class="lp-ext" href="${gtadbUrl(g.id)}" target="_blank" rel="noopener noreferrer">${esc(tr("openGtadb"))} ↗</a>` : "";
+      ${g.real ? `<p class="lp-meta"><span>${esc(tr("realWorld"))}:</span> ${esc(g.real)}</p>` : ""}` : "";
     const kind = placeKindText(p);
     const href = pointHref(p);
     const f = p.find;
     const find = f ? `<p class="lp-text">${esc(t(f.text, locale))}</p>
-      <p class="lp-meta lp-${f.status}">${esc(tr(f.status))}. ${esc(tr("approx", { r: f.r }))}</p>
-      <p class="lp-meta"><span>${esc(tr("sources"))}:</span> ${f.sources.map((u) =>
-        `<a class="lp-src" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(sourceHost(u))}</a>`).join(", ")}</p>` : "";
+      <p class="lp-meta">${esc(tr("approx", { r: f.r }))}</p>` : "";
     return `<p class="lp-type" style="color:${color[p.type]}">${esc(typeName(p.type))}</p>
       <p class="lp-title">${esc(t(p.title, locale))}</p>
       ${kind ? `<p class="lp-text">${esc(t(kind, locale))}</p>` : ""}

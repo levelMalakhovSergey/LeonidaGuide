@@ -1,6 +1,10 @@
 node_modules
 .next
 out
-.env*.local
 *.tsbuildinfo
 preview
+
+# Secrets: never commit any env file except the template
+.env
+.env.*
+!.env.example

@@ -7,6 +7,12 @@
     "build": "pnpm --filter web build",
     "export": "pnpm --filter web export",
     "lint": "pnpm --filter web lint",
-    "typecheck": "pnpm --filter web typecheck"
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:generate": "pnpm --filter @leonida/db generate",
+    "db:migrate": "pnpm --filter @leonida/db migrate",
+    "db:seed": "pnpm --filter @leonida/db seed",
+    "db:studio": "pnpm --filter @leonida/db studio",
+    "worker:run": "pnpm --filter worker process"
   }
 }
