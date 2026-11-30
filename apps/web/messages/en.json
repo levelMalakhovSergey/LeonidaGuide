@@ -114,7 +114,8 @@
     "hideItems": "Hide list: {name}",
     "markItem": "Mark “{name}” as found",
     "unmarkItem": "Unmark “{name}”",
-    "showOnMap": "Show on map"
+    "showOnMap": "Show on map",
+    "details": "Details"
   },
   "vehicles": {
     "title": "Vehicles",
@@ -167,5 +168,21 @@
     "tracksSoon": "Tracklist coming after verification.",
     "find": "Find on Spotify",
     "confirmed": "Confirmed by Rockstar"
+  },
+  "point": {
+    "type": "Type",
+    "region": "Region",
+    "area": "Area",
+    "accuracy": "Accuracy",
+    "within": "±{r} m",
+    "noText": "No description yet — it will come from guides.",
+    "mods": "Modifications",
+    "modsEmpty": "We're still collecting the list of upgrades.",
+    "guide": "Guide",
+    "ownWords": "Written by us from several public guides; sources above.",
+    "mapLabel": "Map: {title}",
+    "openMap": "Open on the full map",
+    "nearby": "Nearby",
+    "metaFallback": "{title} — {type}, {region}. Where to find it on the GTA 6 map."
   }
 }

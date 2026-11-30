@@ -273,7 +273,7 @@ export const mapPointTypes: { type: MapPointType; group: MapGroup; color: string
 export type MapPoint = {
   id: string; type: MapPointType; region: RegionSlug; x: number; y: number; title: L; guide?: string;
   /** Set for places imported from gtadb.org. */
-  gtadb?: { id: string; area: string; real: string; interior: boolean; named: boolean };
+  gtadb?: { id: string; area: string; real: string; interior: boolean; named: boolean; kind: string };
   /** Set for curated finds (lib/finds.ts): our own description, sources, and how sure we are of the spot. */
   find?: { text: L; status: "confirmed" | "reported"; sources: string[]; r: number };
 };

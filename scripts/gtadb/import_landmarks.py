@@ -31,6 +31,24 @@ TYPES = [
     ("interiors", {"enterable"}),
 ]
 
+# Finer "kind" of a basic place, for a one-line description in the map popup (keys of placeKinds in
+# apps/web/lib/points.ts). First match wins. "modshop" places also get their own page (/workshops/<slug>).
+KINDS = [
+    ("modshop", {"#modshop"}), ("paint", {"#pay'n'spray"}), ("guns", {"#guns"}), ("hospital", {"#hospital"}),
+    ("police", {"#police", "#jail"}), ("safehouse", {"#safehouse"}), ("fence", {"#fence", "fence"}),
+    ("clothes", {"#clothes", "#shoes"}), ("hair", {"#hair"}), ("tattoo", {"#tattoo", "#tattoos"}),
+    ("electronics", {"#electronics"}), ("supermarket", {"#supermarket", "supermarket", "#liquor", "#pharmacy"}),
+    ("gas", {"#gas"}), ("food", {"#food", "#fastfood", "fastfood", "restaurant", "#vendor", "#drinks"}),
+    ("bar", {"#bar", "#nightclub", "#stripclub"}), ("bus", {"#bus"}), ("train", {"#train", "#metro", "#metromover"}),
+    ("airport", {"#airport", "#airbase"}), ("marina", {"#marina"}),
+]
+
+def place_kind(tags):
+    for k, s in KINDS:
+        if s & tags:
+            return k
+    return ""
+
 regions = json.load(open(REGIONS))
 polys = {slug: [Polygon(p) for p in r["polygons"]] for slug, r in regions.items()}
 
@@ -61,7 +79,7 @@ for lid, rec in data.items():
     name = "" if not parts or parts[0].startswith("?") else parts[0]
     area = ", ".join(parts[1:3])
     real = (rl_addr or "").split(",")[0].strip()
-    out.append([lid, t, region_of(x, y), x, y, name, area, real, 1 if "enterable" in tags else 0])
+    out.append([lid, t, region_of(x, y), x, y, name, area, real, 1 if "enterable" in tags else 0, place_kind(tags)])
 
 out.sort(key=lambda r: int(r[0][1:]))
 json.dump(out, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))

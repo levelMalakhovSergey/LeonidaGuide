@@ -114,7 +114,8 @@
     "hideItems": "Ukryj listę: {name}",
     "markItem": "Oznacz „{name}” jako znalezione",
     "unmarkItem": "Odznacz „{name}”",
-    "showOnMap": "Pokaż na mapie"
+    "showOnMap": "Pokaż na mapie",
+    "details": "Szczegóły"
   },
   "vehicles": {
     "title": "Pojazdy",
@@ -167,5 +168,21 @@
     "tracksSoon": "Lista utworów pojawi się po weryfikacji.",
     "find": "Znajdź w Spotify",
     "confirmed": "Potwierdzona przez Rockstar"
+  },
+  "point": {
+    "type": "Typ",
+    "region": "Region",
+    "area": "Miejsce",
+    "accuracy": "Dokładność",
+    "within": "±{r} m",
+    "noText": "Opisu jeszcze nie ma — pojawi się z poradników.",
+    "mods": "Modyfikacje",
+    "modsEmpty": "Listę ulepszeń wciąż zbieramy.",
+    "guide": "Poradnik",
+    "ownWords": "Opis napisany przez nas na podstawie kilku publicznych poradników; źródła wyżej.",
+    "mapLabel": "Mapa: {title}",
+    "openMap": "Otwórz na dużej mapie",
+    "nearby": "W pobliżu",
+    "metaFallback": "{title} — {type}, {region}. Gdzie znaleźć na mapie GTA 6."
   }
 }

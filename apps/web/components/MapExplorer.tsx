@@ -6,9 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as LMap, Marker, MarkerClusterGroup, Polygon as LPolygon, Tooltip as LTooltip } from "leaflet";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { guideBySlug, mapPoints, mapPointTypes, t, type MapPoint, type MapPointType } from "@/lib/data";
-import { gtadbUrl, places } from "@/lib/places";
-import { finds, sourceHost } from "@/lib/finds";
+import { guideBySlug, mapPointTypes, t, type MapPoint, type MapPointType } from "@/lib/data";
+import { gtadbUrl } from "@/lib/places";
+import { sourceHost } from "@/lib/finds";
+import { allPoints, placeKindText, pointHref } from "@/lib/points";
 import { mapIconPaths, mapIconSvg } from "@/lib/map-icons";
 import { useFound } from "@/lib/found";
 import { MAP, gameToLatLng, latLngToGame } from "@/lib/map-config";
@@ -20,8 +21,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // 1×1 sea-coloured pixel for tiles outside the stored range.
 /** Basic objects (already on the in-game map) start hidden. */
 const DEFAULT_ON = mapPointTypes.filter((m) => m.group !== "basic").map((m) => m.type);
-/** Guide points, then curated finds, then gtadb places. */
-const ALL: MapPoint[] = [...mapPoints, ...finds, ...places];
+const ALL: MapPoint[] = allPoints;
 const SEA_TILE = "data:image/gif;base64,R0lGODlhAQABAPAAAC+QsAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==";
 
 function TypeIcon({ type, color }: { type: MapPointType; color: string }) {
@@ -82,6 +82,8 @@ export function MapExplorer() {
     const place = g ? `${g.area && g.named ? `<p class="lp-meta">${esc(g.area)}</p>` : ""}
       ${g.real ? `<p class="lp-meta"><span>${esc(tr("realWorld"))}:</span> ${esc(g.real)}</p>` : ""}
       <a class="lp-ext" href="${gtadbUrl(g.id)}" target="_blank" rel="noopener noreferrer">${esc(tr("openGtadb"))} ↗</a>` : "";
+    const kind = placeKindText(p);
+    const href = pointHref(p);
     const f = p.find;
     const find = f ? `<p class="lp-text">${esc(t(f.text, locale))}</p>
       <p class="lp-meta lp-${f.status}">${esc(tr(f.status))}. ${esc(tr("approx", { r: f.r }))}</p>
@@ -89,7 +91,10 @@ export function MapExplorer() {
         `<a class="lp-src" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(sourceHost(u))}</a>`).join(", ")}</p>` : "";
     return `<p class="lp-type" style="color:${color[p.type]}">${esc(typeName(p.type))}</p>
       <p class="lp-title">${esc(t(p.title, locale))}</p>
-      ${f ? find : g ? place : guide ? `<button type="button" class="lp-link" data-href="/guide/${esc(guide.slug)}">${esc(tr("openGuide"))}</button>` : `<p class="lp-none">${esc(tr("noGuide"))}</p>`}
+      ${kind ? `<p class="lp-text">${esc(t(kind, locale))}</p>` : ""}
+      ${f ? find : g ? place : ""}
+      ${href ? `<button type="button" class="lp-link" data-href="${esc(href)}">${esc(tr("details"))}</button>`
+        : guide ? `<button type="button" class="lp-link" data-href="/guide/${esc(guide.slug)}">${esc(tr("openGuide"))}</button>` : ""}
       <button type="button" class="lp-found${isFound ? " is-found" : ""}" data-id="${esc(p.id)}">${
         isFound ? `✓ ${esc(tr("found"))} · <u>${esc(tr("unmark"))}</u>` : esc(tr("markFound"))}</button>`;
   };
