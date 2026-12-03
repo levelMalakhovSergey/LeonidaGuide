@@ -47,7 +47,8 @@ export type Source = {
   platform: "youtube" | "tiktok";
   author: string;
   handle: string;
-  views: number;
+  /** Unknown for videos from the pipeline (we don't fetch statistics). */
+  views?: number;
   url: string;
   /** YouTube video id or TikTok video id. Thumbnails/embeds are built from it. */
   videoId?: string;
@@ -71,8 +72,9 @@ export type Guide = {
   stepSec?: (number | null)[];
   /** Second where the object of the guide (car, place, item) is seen best; the player starts there. From Gemini's report. */
   bestFrameSec?: number;
-  difficulty: 1 | 2 | 3;
-  minutes: number;
+  /** Editorial fields — demo guides have them, pipeline guides not yet. */
+  difficulty?: 1 | 2 | 3;
+  minutes?: number;
   chapter?: number;
   mapPoint?: string;
   /** Vehicle featured in the guide — its photo and specs are shown in the article. */
@@ -279,6 +281,9 @@ export type MapPoint = {
   id: string; type: MapPointType; region: RegionSlug; x: number; y: number; title: L; guide?: string;
   /** Set for places imported from gtadb.org. */
   gtadb?: { id: string; area: string; real: string; interior: boolean; named: boolean; kind: string };
+  /** Points that come from the database: page to open (a guide) and a short text for the popup. */
+  href?: string;
+  text?: L;
   /** Set for curated finds (lib/finds.ts): our own description, sources, and how sure we are of the spot. */
   find?: { text: L; status: "confirmed" | "reported"; sources: string[]; r: number };
 };

@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { guides, t } from "@/lib/data";
+import { t, type Guide } from "@/lib/data";
 import { GuideCardClient } from "./GuideCardClient";
 import { Icon } from "./Icon";
 
-// Mock search over local data. Phase 1 replaces this with Postgres full-text search.
-export function SearchClient() {
+// Search over the published guides passed from the server. Later: Postgres full-text search (search_vector).
+export function SearchClient({ guides }: { guides: Guide[] }) {
   const tr = useTranslations("search");
   const locale = useLocale();
   const [q, setQ] = useState("");
@@ -20,7 +20,7 @@ export function SearchClient() {
     const needle = q.trim().toLowerCase();
     if (!needle) return [];
     return guides.filter((g) => `${t(g.title, locale)} ${t(g.summary, locale)} ${g.slug}`.toLowerCase().includes(needle));
-  }, [q, locale]);
+  }, [q, locale, guides]);
 
   return (
     <div className="flex flex-col gap-6">

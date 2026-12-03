@@ -4,6 +4,19 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { categoryRowSchema, fmtSec, postFormSchema, postRowSchema, toForm, type PostForm, type PostRow } from "@/lib/admin/schema";
 import { supabase } from "@/lib/supabase";
+import type { MapPointType } from "@/lib/data";
+import { regionAt } from "@/lib/regions";
+import dynamic from "next/dynamic";
+import type { PickedLocation } from "./LocationPicker";
+
+// Leaflet touches `window`, so the picker loads only in the browser.
+const LocationPicker = dynamic(() => import("./LocationPicker").then((m) => m.LocationPicker), { ssr: false });
+
+/** Map point type suggested for a new point, by the guide's category. */
+const TYPE_BY_CATEGORY: Record<string, MapPointType> = {
+  vehicles: "vehicles", weapons: "weapons", money: "money", collectibles: "collectibles", business: "money", clubs: "gangs",
+};
+const locationStatus = (s: PostStatus) => (s === "published" ? "published" : s === "rejected" ? "hidden" : "draft");
 
 const SELECT = "id, slug, status, created_at, category_id, topic_key, cover_image_url, published_at, " +
   "post_translations(locale, title, summary, steps), " +
@@ -33,27 +46,39 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [missing, setMissing] = useState(false);
   const [videoAt, setVideoAt] = useState<{ sec: number; n: number } | null>(null);
+  const [loc, setLoc] = useState<PickedLocation | null>(null);
+  const [savedLoc, setSavedLoc] = useState("null");
+  const [locId, setLocId] = useState<string | null>(null);
+  const [catSlugs, setCatSlugs] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     const sb = supabase();
-    const [p, c] = await Promise.all([
+    const [p, c, l] = await Promise.all([
       sb.from("posts").select(SELECT).eq("id", id).maybeSingle(),
       sb.from("categories").select("id, slug, sort_order, category_translations(locale, name)").order("sort_order"),
+      sb.from("map_locations").select("id, type, x, y, radius_m").eq("post_id", id).maybeSingle(),
     ]);
+    if (l.data) {
+      const row = l.data as { id: string; type: MapPointType; x: number; y: number; radius_m: number | null };
+      const v: PickedLocation = { type: row.type, x: row.x, y: row.y, radiusM: row.radius_m };
+      setLoc(v); setSavedLoc(JSON.stringify(v)); setLocId(row.id);
+    }
     if (p.error || !p.data) { setMissing(true); return; }
     const row = postRowSchema.parse(p.data);
     setPost(row);
     const f = toForm(row);
     setForm(f);
     setSaved(JSON.stringify(f));
-    setCategories(categoryRowSchema.array().parse(c.data ?? []).map((x) => ({
+    const cats = categoryRowSchema.array().parse(c.data ?? []);
+    setCatSlugs(Object.fromEntries(cats.map((x) => [x.id, x.slug])));
+    setCategories(cats.map((x) => ({
       id: x.id, name: x.category_translations.find((n) => n.locale === "ru")?.name ?? x.slug,
     })));
   }, [id]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const dirty = form !== null && JSON.stringify(form) !== saved;
+  const dirty = form !== null && (JSON.stringify(form) !== saved || JSON.stringify(loc) !== savedLoc);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); };
     window.addEventListener("beforeunload", warn);
@@ -99,6 +124,25 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
       { onConflict: "post_id,locale" },
     );
     if (tx.error) { setMsg({ kind: "error", text: t("error", { message: tx.error.message }) }); return false; }
+
+    // The guide's point on the public map: one row per post, its status follows the post.
+    if (loc) {
+      const pointId = locId ?? `p-${id}`;
+      const { error } = await sb.from("map_locations").upsert({
+        id: pointId, slug: f.slug, type: loc.type, region: regionAt(loc.x, loc.y), x: loc.x, y: loc.y, radius_m: loc.radiusM,
+        title: Object.fromEntries(locales.map((l) => [l, f.translations[l].title])),
+        text: Object.fromEntries(locales.map((l) => [l, f.translations[l].summary])),
+        sources: post!.post_sources.flatMap((s) => (s.sources ? [s.sources.url] : [])),
+        post_id: id, status: locationStatus(post!.status),
+      }, { onConflict: "id" });
+      if (error) { setMsg({ kind: "error", text: t("error", { message: error.message }) }); return false; }
+      setLocId(pointId);
+    } else if (locId) {
+      const { error } = await sb.from("map_locations").delete().eq("id", locId);
+      if (error) { setMsg({ kind: "error", text: t("error", { message: error.message }) }); return false; }
+      setLocId(null);
+    }
+    setSavedLoc(JSON.stringify(loc));
     setForm(f);
     setSaved(JSON.stringify(f));
     setMsg({ kind: "ok", text: t("saved") });
@@ -118,6 +162,8 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
     if (status === "published") patch.published_at = post!.published_at ?? now;
     const { error } = await supabase().from("posts").update(patch).eq("id", id);
     if (error) return setMsg({ kind: "error", text: t("error", { message: error.message }) });
+    const lp = await supabase().from("map_locations").update({ status: locationStatus(status) }).eq("post_id", id);
+    if (lp.error) return setMsg({ kind: "error", text: t("error", { message: lp.error.message }) });
     setPost({ ...post!, status, published_at: (patch.published_at as string | undefined) ?? post!.published_at });
     setMsg({ kind: "ok", text: t(`status.${status}`) });
   }
@@ -187,6 +233,11 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
             </ol>
             <button type="button" onClick={() => setTr({ steps: [...tr.steps, { text: "" }] })} className="self-start rounded-lg border border-line px-3 py-1.5 text-sm hover:border-aqua">{t("addStep")}</button>
           </fieldset>
+
+          <section className="mt-2 flex flex-col gap-2">
+            <h2 className="text-sm">{t("mapTitle")}</h2>
+            <LocationPicker value={loc} onChange={setLoc} defaultType={TYPE_BY_CATEGORY[catSlugs[form.categoryId] ?? ""] ?? "easter-eggs"} />
+          </section>
         </div>
 
         <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-2 border-t border-line bg-night/95 py-3 backdrop-blur">

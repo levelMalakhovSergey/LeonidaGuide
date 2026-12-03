@@ -243,6 +243,12 @@
     "source": "Źródło",
     "author": "Autor",
     "primary": "główne",
-    "bestFrame": "Najlepsza klatka"
+    "bestFrame": "Najlepsza klatka",
+    "mapTitle": "Punkt na mapie",
+    "mapHint": "Kliknij mapę, aby postawić punkt; potem możesz go przeciągnąć.",
+    "mapPlaced": "x {x}, y {y} · {region}. Przeciągnij punkt, aby go poprawić.",
+    "pointType": "Typ punktu",
+    "radius": "Promień niedokładności, m",
+    "removePoint": "Usuń punkt"
   }
 }

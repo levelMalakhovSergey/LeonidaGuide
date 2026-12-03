@@ -31,3 +31,18 @@ const meta: { slug: RegionSlug; name: L; color: string }[] = [
 
 export const regions: Region[] = meta.map((m) => ({ ...m, ...g[m.slug] }));
 export const regionBySlug = (slug: string | null | undefined) => regions.find((r) => r.slug === slug);
+
+/** Region that contains a point (game meters); the nearest region by label when it falls outside every outline. */
+export function regionAt(x: number, y: number): RegionSlug {
+  const inside = (ring: [number, number][]) => {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i]!, [xj, yj] = ring[j]!;
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const hit = regions.find((r) => r.polygons.some(inside));
+  if (hit) return hit.slug;
+  return regions.reduce((best, r) => (Math.hypot(r.label[0] - x, r.label[1] - y) < Math.hypot(best.label[0] - x, best.label[1] - y) ? r : best)).slug;
+}

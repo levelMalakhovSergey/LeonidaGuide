@@ -4,7 +4,10 @@ import { Link } from "@/i18n/navigation";
 import { Shell } from "@/components/Shell";
 import { PageHead } from "@/components/PageHead";
 import { GuideCard } from "@/components/GuideCard";
-import { categories, categoryBySlug, guides, t } from "@/lib/data";
+import { categories, categoryBySlug, t } from "@/lib/data";
+import { getGuides } from "@/lib/content";
+
+export const revalidate = 60;
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -23,7 +26,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ local
   const c = categoryBySlug(category);
   if (!c) notFound();
   const nav = await getTranslations("nav");
-  const list = guides.filter((g) => g.category === c.slug);
+  const list = (await getGuides()).filter((g) => g.category === c.slug);
   return (
     <Shell>
       <nav className="mb-3 text-sm text-mist" aria-label="Breadcrumb">

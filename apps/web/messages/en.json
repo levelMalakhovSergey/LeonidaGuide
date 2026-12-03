@@ -243,6 +243,12 @@
     "source": "Source",
     "author": "Author",
     "primary": "primary",
-    "bestFrame": "Best frame"
+    "bestFrame": "Best frame",
+    "mapTitle": "Point on the map",
+    "mapHint": "Click the map to place the point; drag it to adjust.",
+    "mapPlaced": "x {x}, y {y} · {region}. Drag the point to adjust.",
+    "pointType": "Point type",
+    "radius": "Accuracy radius, m",
+    "removePoint": "Remove point"
   }
 }

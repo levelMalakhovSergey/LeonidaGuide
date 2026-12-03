@@ -8,23 +8,26 @@ import { OutdatedButton } from "@/components/OutdatedButton";
 import { VideoFacade } from "@/components/VideoFacade";
 import { StepMoment, VideoMomentProvider } from "@/components/VideoMoment";
 import { VehicleArt } from "@/components/VehicleArt";
-import { categoryBySlug, formatViews, guideBySlug, guides, t, vehicleBySlug } from "@/lib/data";
+import { categoryBySlug, formatViews, t, vehicleBySlug } from "@/lib/data";
+import { getGuide, getGuides } from "@/lib/content";
 
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return guides.map((g) => ({ slug: g.slug }));
+// Guides published after the build are rendered on first visit, then cached and refreshed every minute.
+export const revalidate = 60;
+export async function generateStaticParams() {
+  return (await getGuides()).map((g) => ({ slug: g.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
-  const g = guideBySlug(slug);
+  const g = await getGuide(slug);
   return g ? { title: t(g.title, locale), description: t(g.summary, locale) } : {};
 }
 
 export default async function GuidePage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  const g = guideBySlug(slug);
+  const guides = await getGuides();
+  const g = guides.find((x) => x.slug === slug);
   if (!g) notFound();
   const tr = await getTranslations("guide");
   const tv = await getTranslations("vehicles");
@@ -42,7 +45,7 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
     "@type": "HowTo",
     name: t(g.title, locale),
     description: t(g.summary, locale),
-    totalTime: `PT${g.minutes}M`,
+    ...(g.minutes ? { totalTime: `PT${g.minutes}M` } : {}),
     step: g.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: t(s, locale) })),
   };
 
@@ -50,7 +53,7 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
     <div className="p-4">
       <p className="text-sm text-mist">{tr("basedOn")}</p>
       <p className="font-semibold">{s.author} <span className="font-normal text-mist">{s.handle}</span></p>
-      <p className="text-sm text-mist">{tr("views", { n: formatViews(s.views) })}</p>
+      {s.views !== undefined && <p className="text-sm text-mist">{tr("views", { n: formatViews(s.views) })}</p>}
       <a href={s.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-semibold text-aqua hover:underline">
         {tr("openOn", { platform: platformName(s.platform) })}
       </a>
@@ -71,8 +74,8 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
           <p className="mb-6 max-w-[62ch] text-lg text-sand/90">{t(g.summary, locale)}</p>
           <dl className="mb-8 flex flex-wrap gap-3">
             {[
-              [tr("difficulty"), tr(`diff${g.difficulty}`)],
-              [tr("time"), tr("minutes", { n: g.minutes })],
+              ...(g.difficulty ? [[tr("difficulty"), tr(`diff${g.difficulty}`)]] : []),
+              ...(g.minutes ? [[tr("time"), tr("minutes", { n: g.minutes })]] : []),
               ...(g.chapter ? [[nav("story"), tr("chapter", { n: g.chapter })]] : []),
             ].map(([k, v]) => (
               <div key={k} className="rounded-xl border border-line bg-panel px-4 py-2">

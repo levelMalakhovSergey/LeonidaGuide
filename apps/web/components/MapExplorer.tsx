@@ -19,7 +19,6 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // 1×1 sea-coloured pixel for tiles outside the stored range.
 /** Only guide points and finds start visible; prototypes, hotels and basic objects are opt-in. */
 const DEFAULT_ON = mapPointTypes.filter((m) => m.group === "guides").map((m) => m.type);
-const ALL: MapPoint[] = allPoints;
 const SEA_TILE = "data:image/gif;base64,R0lGODlhAQABAPAAAC+QsAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==";
 
 function TypeIcon({ type, color }: { type: MapPointType; color: string }) {
@@ -32,7 +31,10 @@ function TypeIcon({ type, color }: { type: MapPointType; color: string }) {
   );
 }
 
-export function MapExplorer() {
+/** `extraPoints`: published points from the database (set on guides in the admin), merged with the built-in ones. */
+export function MapExplorer({ extraPoints = [] }: { extraPoints?: MapPoint[] }) {
+  // Server-provided and stable for the page's lifetime, so effects below can treat it as a constant.
+  const ALL: MapPoint[] = useMemo(() => [...extraPoints, ...allPoints], [extraPoints]);
   const tr = useTranslations("map");
   const locale = useLocale();
   const router = useRouter();
@@ -79,8 +81,8 @@ export function MapExplorer() {
     const g = p.gtadb;
     const place = g ? `${g.area && g.named ? `<p class="lp-meta">${esc(g.area)}</p>` : ""}
       ${g.real ? `<p class="lp-meta"><span>${esc(tr("realWorld"))}:</span> ${esc(g.real)}</p>` : ""}` : "";
-    const kind = placeKindText(p);
-    const href = pointHref(p);
+    const kind = p.text ?? placeKindText(p);
+    const href = p.href ?? pointHref(p);
     const f = p.find;
     const find = f ? `<p class="lp-text">${esc(t(f.text, locale))}</p>
       <p class="lp-meta">${esc(tr("approx", { r: f.r }))}</p>` : "";

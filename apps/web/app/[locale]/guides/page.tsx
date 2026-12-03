@@ -3,12 +3,16 @@ import { Link } from "@/i18n/navigation";
 import { Shell } from "@/components/Shell";
 import { PageHead } from "@/components/PageHead";
 import { GuideCard } from "@/components/GuideCard";
-import { categories, guides, t } from "@/lib/data";
+import { categories, t } from "@/lib/data";
+import { getGuides } from "@/lib/content";
+
+export const revalidate = 60;
 
 export default async function GuidesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const tr = await getTranslations("guides");
+  const guides = await getGuides();
   return (
     <Shell>
       <PageHead title={tr("title")} subtitle={tr("subtitle")}>

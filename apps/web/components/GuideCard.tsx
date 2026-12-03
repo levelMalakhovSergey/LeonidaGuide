@@ -24,8 +24,8 @@ export function GuideCard({ guide }: { guide: Guide }) {
         <h3 className="text-[17px] font-semibold leading-snug">{t(guide.title, locale)}</h3>
         <p className="line-clamp-2 text-[15px] text-mist">{t(guide.summary, locale)}</p>
         <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-2 text-sm text-mist">
-          <span>{tr(`diff${guide.difficulty}`)}</span>
-          <span>{tr("minutes", { n: guide.minutes })}</span>
+          {guide.difficulty && <span>{tr(`diff${guide.difficulty}`)}</span>}
+          {guide.minutes && <span>{tr("minutes", { n: guide.minutes })}</span>}
           {guide.chapter && <span>{tr("chapter", { n: guide.chapter })}</span>}
         </div>
       </div>

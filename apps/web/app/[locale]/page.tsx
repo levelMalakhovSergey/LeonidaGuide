@@ -5,7 +5,10 @@ import { HeroPanel } from "@/components/HeroPanel";
 import { Shell } from "@/components/Shell";
 import { GuideCard } from "@/components/GuideCard";
 import { Icon } from "@/components/Icon";
-import { categories, chapters, guides, mapPoints, mapPointTypes, t } from "@/lib/data";
+import { categories, chapters, mapPoints, mapPointTypes, t } from "@/lib/data";
+import { getGuides } from "@/lib/content";
+
+export const revalidate = 60; // re-read published guides from Supabase at most once a minute
 import { PREVIEW, gameToBoxFraction } from "@/lib/map-config";
 
 const popular: Record<string, string[]> = {
@@ -19,6 +22,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   setRequestLocale(locale);
   const tr = await getTranslations("home");
   const ts = await getTranslations("story");
+  const guides = await getGuides();
   const latest = [...guides].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 6);
   const counts = Object.fromEntries(categories.map((c) => [c.slug, guides.filter((g) => g.category === c.slug).length]));
   const colorOf = Object.fromEntries(mapPointTypes.map((m) => [m.type, m.color]));
