@@ -41,6 +41,12 @@ pnpm worker:run --video https://youtube.com/shorts/<id>   # → a draft post in 
 pnpm worker:run --video <id> --force                      # redo a video already processed
 ```
 
+## Admin (`/admin`)
+
+1. In Supabase: **Authentication → Users → Add user** with your email (sign-ups are closed), and make sure the same email is in `ADMIN_EMAILS` (`pnpm db:seed`).
+2. **Authentication → URL Configuration**: Site URL `http://localhost:3000`, Redirect URLs add `http://localhost:3000/admin/` (later also the production URL).
+3. `pnpm --filter web dev`, open http://localhost:3000/admin/ and sign in with the emailed link.
+
 ## Structure
 
 - `apps/web` — Next.js 15 site (App Router, next-intl, Tailwind v4, Leaflet)
