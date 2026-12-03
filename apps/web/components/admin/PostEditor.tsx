@@ -32,6 +32,7 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [missing, setMissing] = useState(false);
+  const [videoAt, setVideoAt] = useState<{ sec: number; n: number } | null>(null);
 
   const load = useCallback(async () => {
     const sb = supabase();
@@ -122,6 +123,8 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
   }
 
   const a = primary?.analysis;
+  const startAt = videoAt?.sec ?? a?.bestFrameSec ?? 0;
+  const seek = (sec: number) => setVideoAt((v) => ({ sec, n: (v?.n ?? 0) + 1 }));
   const input = "w-full rounded-xl border border-line bg-panel px-3 py-2 text-sand outline-none focus:border-aqua";
 
   return (
@@ -170,7 +173,9 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
                   <span className="mt-2 w-6 shrink-0 text-right text-sm text-mist">{i + 1}.</span>
                   <div className="flex-1">
                     <textarea lang={lang} rows={2} value={s.text} onChange={(e) => setStep(i, e.target.value)} className={input} aria-label={`${t("steps")} ${i + 1}`} />
-                    {s.videoSec !== undefined && <span className="text-xs text-mist">▶ {fmtSec(s.videoSec)}</span>}
+                    {s.videoSec !== undefined && (
+                      <button type="button" onClick={() => seek(s.videoSec!)} className="text-xs text-aqua hover:underline">▶ {fmtSec(s.videoSec)}</button>
+                    )}
                   </div>
                   <div className="flex flex-col gap-1">
                     <button type="button" disabled={i === 0} onClick={() => moveStep(i, -1)} aria-label={t("moveUp")} className="h-7 w-7 rounded-md border border-line text-xs disabled:opacity-30">↑</button>
@@ -204,7 +209,7 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
           <section>
             <h2 className="mb-2 font-semibold">{t("video")}</h2>
             <div className="mx-auto aspect-[9/16] max-h-[560px] overflow-hidden rounded-2xl border border-line bg-black">
-              <iframe src={`https://www.youtube-nocookie.com/embed/${primary.external_id}`} title={primary.title ?? t("video")}
+              <iframe key={videoAt?.n ?? 0} src={`https://www.youtube-nocookie.com/embed/${primary.external_id}?rel=0${startAt ? `&start=${Math.floor(startAt)}` : ""}${videoAt ? "&autoplay=1" : ""}`} title={primary.title ?? t("video")}
                 className="h-full w-full" allow="encrypted-media; picture-in-picture" allowFullScreen loading="lazy" />
             </div>
             <p className="mt-2 text-xs text-mist">
@@ -221,10 +226,16 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
             <>
               {a.summary && <p className="mb-2">{a.summary}</p>}
               {a.gameEvidence && <p className="mb-2 text-mist"><span className="text-sand">{t("evidence")}:</span> {a.gameEvidence}</p>}
+              {typeof a.bestFrameSec === "number" && (
+                <p className="mb-2 text-mist"><span className="text-sand">{t("bestFrame")}:</span>{" "}
+                  <button type="button" onClick={() => seek(a.bestFrameSec!)} className="text-aqua hover:underline">▶ {fmtSec(a.bestFrameSec)}</button></p>
+              )}
               {a.confidence !== undefined && <p className="mb-2 text-mist"><span className="text-sand">{t("confidence")}:</span> {Math.round(a.confidence * 100)}%</p>}
               {a.steps && a.steps.length > 0 && (
                 <ol className="flex flex-col gap-1">
-                  {a.steps.map((s, i) => <li key={i}><span className="text-aqua">{fmtSec(s.startSec)}</span> {s.action}</li>)}
+                  {a.steps.map((s, i) => (
+                    <li key={i}><button type="button" onClick={() => seek(s.startSec)} className="text-aqua hover:underline">{fmtSec(s.startSec)}</button> {s.action}</li>
+                  ))}
                 </ol>
               )}
             </>

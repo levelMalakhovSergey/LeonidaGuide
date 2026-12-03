@@ -60,5 +60,4 @@ export function toForm(p: PostRow): PostForm {
   return { slug: p.slug, categoryId: p.category_id, translations: { ru: tr("ru"), en: tr("en"), pl: tr("pl") } };
 }
 
-/** "1:05" for 65 seconds. */
-export const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export { fmtSec } from "@/lib/time";

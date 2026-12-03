@@ -39,7 +39,7 @@ const ytItem = (id: string, over: { privacyStatus?: string; duration?: string; t
 });
 
 const analysis = (over: Partial<VideoAnalysis> = {}): VideoAnalysis => ({
-  gameEvidence: "Vice City street signs, Lucia on screen", isGta6: true, isGuide: true, notGuideReason: null, language: "en", summary: "Shows a free Pegassi Vitello in a villa garage.",
+  gameEvidence: "Vice City street signs, Lucia on screen", isGta6: true, isGuide: true, notGuideReason: null, bestFrameSec: 11, language: "en", summary: "Shows a free Pegassi Vitello in a villa garage.",
   steps: [{ startSec: 2, action: "Drive to Flamingo Parkway in Waning Sands" }, { startSec: 10, action: "Hop the fence and take the car" }],
   entities: { vehicles: ["Pegassi Vitello"], locations: ["Waning Sands"], items: [], characters: [] },
   onScreenText: [], confidence: 0.8, ...over,
@@ -92,8 +92,8 @@ describe("youtube helpers", () => {
 
 describe("prompts", () => {
   it("fills variables and refuses missing ones", () => {
-    expect(loadPrompt("analyze.v2", { title: "T", channel: "C", description: "D" })).toContain("Video title: T");
-    expect(() => loadPrompt("analyze.v2", {})).toThrow(/needs \{\{title\}\}/);
+    expect(loadPrompt("analyze.v3", { title: "T", channel: "C", description: "D" })).toContain("Video title: T");
+    expect(() => loadPrompt("analyze.v3", {})).toThrow(/needs \{\{title\}\}/);
   });
 });
 
@@ -111,7 +111,7 @@ describe("processVideo", () => {
     expect((await pg.query(`SELECT 1 FROM post_tags WHERE post_id=$1`, [r.postId])).rows).toHaveLength(3);
     const src = (await pg.query<{ stage: string; is_primary: boolean; prompt_version: string }>(
       `SELECT s.stage, ps.is_primary, s.prompt_version FROM sources s JOIN post_sources ps ON ps.source_id=s.id WHERE ps.post_id=$1`, [r.postId])).rows;
-    expect(src).toEqual([{ stage: "generated", is_primary: true, prompt_version: "analyze.v2+generate.v2" }]);
+    expect(src).toEqual([{ stage: "generated", is_primary: true, prompt_version: "analyze.v3+generate.v2" }]);
 
     // video metadata goes in as data, with "<" escaped so it cannot close our tags
     const content = (parse.mock.calls[0] as unknown as [{ messages: { content: string }[] }])[0].messages[0]!.content;

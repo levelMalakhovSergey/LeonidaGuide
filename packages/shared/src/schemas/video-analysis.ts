@@ -8,6 +8,7 @@ export const videoAnalysisSchema = z.object({
   notGuideReason: z.string().max(300).nullable().describe("If isGuide is false: why, in one sentence. Otherwise null."),
   language: z.string().describe("Main spoken / on-screen language, BCP-47, e.g. en, ru, pl."),
   summary: z.string().max(600).describe("One or two sentences: what the viewer learns."),
+  bestFrameSec: z.number().min(0).nullable().describe("Second where the guide's main object (vehicle, item, place, creature) is seen most clearly and fully; null if never clearly shown. The site's player starts here."),
   steps: z.array(z.object({
     startSec: z.number().min(0),
     action: z.string().max(300).describe("What the player does at this point, in plain words."),

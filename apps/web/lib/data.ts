@@ -67,6 +67,10 @@ export type Guide = {
   title: L;
   summary: L;
   steps: L[];
+  /** Second in the main video where each step is shown (same order as `steps`); null = not shown. From Gemini's report. */
+  stepSec?: (number | null)[];
+  /** Second where the object of the guide (car, place, item) is seen best; the player starts there. From Gemini's report. */
+  bestFrameSec?: number;
   difficulty: 1 | 2 | 3;
   minutes: number;
   chapter?: number;
@@ -89,6 +93,7 @@ const tt = (author: string, handle: string, views: number): Source =>
 export const guides: Guide[] = [
   {
     slug: "truffade-adder", category: "vehicles", difficulty: 3, minutes: 25, chapter: 2, mapPoint: "v1", vehicle: "truffade-adder",
+    bestFrameSec: 42, stepSec: [5, 42, 61, null], // demo values on the trailer
     publishedAt: "2026-11-25", sources: [yt("Rockstar Games", "@RockstarGames", 412000, TRAILER_1), tt("leonida.lab", "@leonida.lab", 1200000)],
     title: { ru: "Как получить Truffade Adder (аналог Bugatti)", en: "How to get the Truffade Adder (the Bugatti)", pl: "Jak zdobyć Truffade Adder (odpowiednik Bugatti)" },
     summary: { ru: "Самый быстрый гиперкар в игре можно забрать бесплатно после второй главы — если знать, где стоит фура.", en: "The fastest hypercar in the game is free after chapter 2 — if you know where the truck parks.", pl: "Najszybszy hipersamochód w grze możesz zdobyć za darmo po 2. rozdziale — jeśli wiesz, gdzie stoi ciężarówka." },

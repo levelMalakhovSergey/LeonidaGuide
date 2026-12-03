@@ -6,6 +6,7 @@ import { GuideCard } from "@/components/GuideCard";
 import { Icon } from "@/components/Icon";
 import { OutdatedButton } from "@/components/OutdatedButton";
 import { VideoFacade } from "@/components/VideoFacade";
+import { StepMoment, VideoMomentProvider } from "@/components/VideoMoment";
 import { VehicleArt } from "@/components/VehicleArt";
 import { categoryBySlug, formatViews, guideBySlug, guides, t, vehicleBySlug } from "@/lib/data";
 
@@ -81,8 +82,9 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
             ))}
           </dl>
 
-          <section aria-label={tr("video")} className="mb-10 overflow-hidden rounded-2xl border border-line bg-panel">
-            <VideoFacade source={main} category={g.category} />
+          <VideoMomentProvider startSec={main.platform === "youtube" ? g.bestFrameSec : undefined}>
+          <section id="guide-video" aria-label={tr("video")} className="mb-10 overflow-hidden rounded-2xl border border-line bg-panel">
+            <VideoFacade source={main} category={g.category} moment />
             {main.author === "Rockstar Games" && <p className="px-4 pt-3 text-sm text-sunset">{tr("demoVideo")}</p>}
           </section>
 
@@ -91,10 +93,14 @@ export default async function GuidePage({ params }: { params: Promise<{ locale: 
             {g.steps.map((s, i) => (
               <li key={i} className="flex gap-4">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-flamingo font-display font-bold text-night">{i + 1}</span>
-                <p className="pt-1.5 text-[17px]">{t(s, locale)}</p>
+                <p className="pt-1.5 text-[17px]">
+                  {t(s, locale)}
+                  {main.platform === "youtube" && typeof g.stepSec?.[i] === "number" && <StepMoment sec={g.stepSec[i]!} label={tr("watchStep")} />}
+                </p>
               </li>
             ))}
           </ol>
+          </VideoMomentProvider>
 
           {g.images && g.images.length > 0 && (
             <section className="mt-10">

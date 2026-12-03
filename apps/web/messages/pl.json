@@ -60,7 +60,9 @@
     "play": "Odtwórz wideo",
     "demoVideo": "Demo: zamiast filmu z poradnikiem pokazano oficjalny zwiastun.",
     "vehicle": "Pojazd z poradnika",
-    "screenshots": "Zrzuty ekranu"
+    "screenshots": "Zrzuty ekranu",
+    "fromMoment": "▶ od {time}",
+    "watchStep": "Zobacz w filmie od"
   },
   "story": {
     "title": "Fabuła",
@@ -240,6 +242,7 @@
     "notFound": "Nie znaleziono wpisu lub brak dostępu.",
     "source": "Źródło",
     "author": "Autor",
-    "primary": "główne"
+    "primary": "główne",
+    "bestFrame": "Najlepsza klatka"
   }
 }

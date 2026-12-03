@@ -60,7 +60,9 @@
     "play": "Play video",
     "demoVideo": "Demo: the official trailer stands in for the guide video.",
     "vehicle": "Vehicle in this guide",
-    "screenshots": "Screenshots"
+    "screenshots": "Screenshots",
+    "fromMoment": "▶ from {time}",
+    "watchStep": "Watch in the video from"
   },
   "story": {
     "title": "Story",
@@ -240,6 +242,7 @@
     "notFound": "Post not found or no access.",
     "source": "Source",
     "author": "Author",
-    "primary": "primary"
+    "primary": "primary",
+    "bestFrame": "Best frame"
   }
 }

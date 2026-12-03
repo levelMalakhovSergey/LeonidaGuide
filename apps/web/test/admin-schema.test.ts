@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fmtSec as fmt } from "@/lib/time";
 import { fmtSec, postFormSchema, postRowSchema, queueRowSchema, toForm } from "@/lib/admin/schema";
 
 const tr = (locale: string, title: string) => ({ locale, title, summary: "A superbike parked in a yard.", steps: [{ text: "Ride to Belville.", videoSec: 2 }, { text: "Climb the fence." }] });
@@ -37,5 +38,12 @@ describe("admin schemas", () => {
   it("formats seconds as m:ss", () => {
     expect(fmtSec(65)).toBe("1:05");
     expect(fmtSec(9)).toBe("0:09");
+  });
+});
+
+describe("video moments", () => {
+  it("formats the jump-to label", () => {
+    expect(fmt(42)).toBe("0:42");
+    expect(fmt(125.9)).toBe("2:05");
   });
 });
