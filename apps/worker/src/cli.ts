@@ -17,7 +17,8 @@ try {
   const result = await processVideo(values.video, {
     db,
     gemini: new GoogleGenAI({ apiKey: requireEnv("GEMINI_API_KEY") }),
-    claude: new Anthropic({ apiKey: requireEnv("ANTHROPIC_API_KEY") }),
+    // The SDK retries overloaded/rate-limited calls itself; allow a few more tries than the default 2.
+    claude: new Anthropic({ apiKey: requireEnv("ANTHROPIC_API_KEY"), maxRetries: 4 }),
     youtubeKey: requireEnv("YOUTUBE_API_KEY"),
     models,
     log: (m) => console.log(m),
@@ -26,7 +27,7 @@ try {
   switch (result.kind) {
     case "created": console.log(`✓ new draft: /guide/${result.slug} (post ${result.postId}) — review it in /admin`); break;
     case "merged": console.log(`✓ added as an extra source to the existing post /guide/${result.slug}`); break;
-    case "skipped": console.log(`– skipped: ${result.reason}`); break;
+    case "skipped": console.log(`– skipped: ${result.reason}`); console.log("  (to try again after a prompt change: add --force)"); break;
     case "already-done": console.log("– already processed"); break;
     case "unavailable": console.log(`✗ ${result.reason}`); process.exitCode = 2; break;
   }

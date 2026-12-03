@@ -12,8 +12,8 @@ export function requireEnv(name: string): string {
   return v;
 }
 
-/** Model choices can be changed without code edits. */
+/** Model choices can be changed without code edits. GEMINI_MODEL may list fallbacks: "a,b". */
 export const models = {
-  gemini: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+  gemini: process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.5-flash",
   claude: process.env.CLAUDE_MODEL || "claude-sonnet-5-5",
 };

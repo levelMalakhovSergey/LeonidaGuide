@@ -36,7 +36,7 @@ describe("slugify", () => {
 describe("videoAnalysisSchema", () => {
   it("parses a typical analysis", () => {
     const r = videoAnalysisSchema.safeParse({
-      isGta6: true, isGuide: true, language: "en", summary: "Shows where the Vitello is parked.",
+      gameEvidence: "Vice City signs", isGta6: true, isGuide: true, notGuideReason: null, language: "en", summary: "Shows where the Vitello is parked.",
       steps: [{ startSec: 0, action: "Go to Waning Sands." }],
       entities: { vehicles: ["Pegassi Vitello"], locations: ["Waning Sands"], items: [], characters: [] },
       onScreenText: ["FREE SUPERCAR"], confidence: 0.8,

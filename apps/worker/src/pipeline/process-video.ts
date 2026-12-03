@@ -2,7 +2,7 @@
 import type { VideoAnalysis } from "@leonida/shared";
 import type { Db } from "../db";
 import { promptVersion } from "../prompts";
-import { fetchVideo, parseVideoId, type FetchLike } from "../sources/youtube";
+import { fetchVideo, parseVideoId, type FetchLike, type VideoMeta } from "../sources/youtube";
 import { analyzeVideo, type GeminiLike } from "./analyze";
 import { generateGuide, type ClaudeLike } from "./generate";
 import { addUsage, findSource, saveResult, upsertSource, type SaveResult } from "./save";
@@ -15,12 +15,20 @@ export type Deps = {
   models: { gemini: string; claude: string };
   fetch?: FetchLike;
   log?: (msg: string) => void;
+  /** Override retry timing (tests). */
+  retry?: { sleep?: (ms: number) => Promise<void>; attempts?: number };
 };
 
 export type ProcessResult =
   | SaveResult
   | { kind: "already-done"; sourceId: string }
   | { kind: "unavailable"; reason: string };
+
+/** The uploader calls it GTA 6 / GTA VI in the title, description or tags. */
+export function mentionsGta6(v: Pick<VideoMeta, "title" | "description" | "tags">): boolean {
+  const re = /\b(gta\s*-?\s*(6|vi)|grand\s+theft\s+auto\s+(6|vi))\b|#gta6\b|#gtavi\b/i;
+  return [v.title, v.description, ...v.tags].some((t) => re.test(t));
+}
 
 /** Longest video we analyse; Shorts are ≤ 3 min, a little slack for short regular uploads. */
 const MAX_DURATION_SEC = 8 * 60;
@@ -46,16 +54,23 @@ export async function processVideo(input: string, deps: Deps, opts: { force?: bo
 
   let analysis: VideoAnalysis | undefined;
   try {
-    log(`2/4 Gemini (${deps.models.gemini}) watches the video…`);
-    const a = await analyzeVideo(deps.gemini, deps.models.gemini, video);
+    log(`2/4 Gemini (${deps.models.gemini.split(",")[0]?.trim()}) watches the video…`);
+    const a = await analyzeVideo(deps.gemini, deps.models.gemini, video, { log, ...deps.retry });
+    if (a.model !== deps.models.gemini.split(",")[0]?.trim()) log(`   (analysed with fallback ${a.model})`);
     analysis = a.analysis;
     await addUsage(deps.db, "gemini", a.tokens);
 
-    if (!analysis.isGta6 || !analysis.isGuide) {
-      const reason = !analysis.isGta6 ? "Not GTA VI gameplay" : "Not a guide (no method or location to follow)";
-      log(`→ skipped: ${reason}`);
-      return await saveResult(deps.db, video, analysis, { relevant: false, reason, guide: null }, promptVersion);
+    // Gemini may not know GTA VI well yet. If it doubts the game but the uploader clearly labels the video
+    // as GTA 6, let Claude make the final call with all the evidence instead of dropping the video here.
+    const labelled = mentionsGta6(video);
+    const skip = !analysis.isGuide ? `Not a guide: ${analysis.notGuideReason ?? "no method or location to follow"}`
+      : !analysis.isGta6 && !labelled ? `Not GTA VI gameplay: ${analysis.gameEvidence}`
+      : null;
+    if (skip) {
+      log(`   Gemini: ${analysis.gameEvidence}`);
+      return await saveResult(deps.db, video, analysis, { relevant: false, reason: skip.slice(0, 300), guide: null }, promptVersion);
     }
+    if (!analysis.isGta6) log(`   Gemini is unsure it is GTA VI (${analysis.gameEvidence}); the video is labelled GTA 6, so Claude decides`);
 
     log(`3/4 Claude (${deps.models.claude}) writes the guide in ru/en/pl…`);
     const g = await generateGuide(deps.claude, deps.models.claude, video, analysis);

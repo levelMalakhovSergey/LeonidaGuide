@@ -2,8 +2,10 @@ import { z } from "zod";
 
 /** What Gemini returns after watching one short video. Facts only, in English; the guide text is written later by Claude. */
 export const videoAnalysisSchema = z.object({
-  isGta6: z.boolean().describe("The video shows Grand Theft Auto VI gameplay (not GTA V, not a fan concept)."),
+  gameEvidence: z.string().max(400).describe("What in the picture or sound tells which game this is (place names, characters, HUD, on-screen text). Written before deciding isGta6."),
+  isGta6: z.boolean().describe("The footage is Grand Theft Auto VI, or is consistent with it. False only with clear signs of another game."),
   isGuide: z.boolean().describe("The video teaches how to do or find something, rather than just showing a clip."),
+  notGuideReason: z.string().max(300).nullable().describe("If isGuide is false: why, in one sentence. Otherwise null."),
   language: z.string().describe("Main spoken / on-screen language, BCP-47, e.g. en, ru, pl."),
   summary: z.string().max(600).describe("One or two sentences: what the viewer learns."),
   steps: z.array(z.object({
