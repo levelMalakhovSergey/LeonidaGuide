@@ -177,3 +177,10 @@ export const apiUsage = pgTable("api_usage", {
   api: text("api").notNull(), // youtube | gemini | claude
   units: integer("units").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.day, t.api] })]);
+
+/** Site AI chat: messages per day per visitor (hashed IP, never the raw address) and a "global" row. */
+export const chatUsage = pgTable("chat_usage", {
+  day: text("day").notNull(), // YYYY-MM-DD (UTC)
+  key: text("key").notNull(), // sha256(ip + day + salt) or "global"
+  count: integer("count").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.day, t.key] })]);

@@ -14,12 +14,14 @@ const config: NextConfig = {
   output: process.env.STATIC_EXPORT ? "export" : undefined,
   trailingSlash: true,
   images: { unoptimized: true },
-  transpilePackages: ["@leonida/shared"],
+  transpilePackages: ["@leonida/shared", "@leonida/db"],
   // Only public values go to the browser. The admin works through the publishable key + row-level security;
   // SUPABASE_SECRET_KEY and DATABASE_URL are never exposed.
   env: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.SUPABASE_URL ?? "",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
+    // The chat needs the server (/api/chat); a static preview has none, so the button is hidden there.
+    NEXT_PUBLIC_CHAT_ENABLED: process.env.STATIC_EXPORT || process.env.CHAT_ENABLED === "0" ? "0" : "1",
   },
 };
 

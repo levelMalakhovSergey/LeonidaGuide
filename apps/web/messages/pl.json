@@ -250,5 +250,24 @@
     "pointType": "Typ punktu",
     "radius": "Promień niedokładności, m",
     "removePoint": "Usuń punkt"
+  },
+  "chat": {
+    "open": "Zapytaj AI",
+    "title": "Pomocnik Leonida Guide",
+    "greeting": "Cześć! Czego szukasz w GTA 6? Auta, easter egga, sposobu na kasę — opisz własnymi słowami, a podpowiem poradniki i miejsca na mapie.",
+    "s1": "Gdzie znaleźć rzadkie auto?",
+    "s2": "Jakie są easter eggi?",
+    "s3": "Jak szybko zarobić?",
+    "placeholder": "Np. gdzie zdobyć darmowy supersamochód",
+    "send": "Wyślij",
+    "close": "Zamknij",
+    "reset": "Nowa rozmowa",
+    "thinking": "Szukam na stronie…",
+    "limitVisitor": "Na dziś limit pytań się wyczerpał. Spróbuj jutro albo użyj wyszukiwarki.",
+    "limitGlobal": "Pomocnik ma dziś dużo pracy. Spróbuj później albo użyj wyszukiwarki.",
+    "unavailable": "Pomocnik jest teraz wyłączony.",
+    "failed": "Nie udało się odpowiedzieć. Spróbuj ponownie.",
+    "offline": "Brak połączenia z serwerem. Sprawdź internet.",
+    "disclaimer": "Odpowiedzi AI mogą być błędne — sprawdzaj szczegóły w poradniku."
   }
 }

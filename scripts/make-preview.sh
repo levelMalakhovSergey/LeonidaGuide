@@ -3,6 +3,9 @@
 # The artifact host reserves paths starting with "_", so _next is renamed to nx.
 set -euo pipefail
 cd "$(dirname "$0")/../apps/web"
+# API routes (the AI chat) need a server; a static export can't contain them, so park them during the build.
+mkdir -p ../../.preview-tmp && mv app/api ../../.preview-tmp/api
+trap 'mv ../../.preview-tmp/api app/api && rmdir ../../.preview-tmp' EXIT
 STATIC_EXPORT=1 npx next build
 rm -rf ../../preview && cp -r out ../../preview && cd ../../preview
 cp ru/index.html index.html && cp ru/index.txt index.txt

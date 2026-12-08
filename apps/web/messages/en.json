@@ -250,5 +250,24 @@
     "pointType": "Point type",
     "radius": "Accuracy radius, m",
     "removePoint": "Remove point"
+  },
+  "chat": {
+    "open": "Ask AI",
+    "title": "Leonida Guide helper",
+    "greeting": "Hi! What are you looking for in GTA 6? A car, an easter egg, a way to make money — describe it in your own words and I'll point you to guides and map spots.",
+    "s1": "Where can I find a rare car?",
+    "s2": "What easter eggs are there?",
+    "s3": "How do I make money fast?",
+    "placeholder": "E.g. where to get a free supercar",
+    "send": "Send",
+    "close": "Close",
+    "reset": "New chat",
+    "thinking": "Searching the site…",
+    "limitVisitor": "You've reached today's question limit. Try tomorrow or use search.",
+    "limitGlobal": "The helper is very busy today. Try later or use search.",
+    "unavailable": "The helper is turned off right now.",
+    "failed": "Couldn't answer. Please try again.",
+    "offline": "No connection to the server. Check your internet.",
+    "disclaimer": "AI answers can be wrong — check the details in the guide."
   }
 }

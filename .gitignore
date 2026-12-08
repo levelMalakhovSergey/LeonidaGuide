@@ -8,3 +8,4 @@ preview
 .env
 .env.*
 !.env.example
+.preview-tmp

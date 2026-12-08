@@ -10,9 +10,12 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@leonida/db": "workspace:*",
     "@leonida/shared": "workspace:*",
     "@next/env": "15.5.29",
     "@supabase/supabase-js": "^2.120.0",
+    "drizzle-orm": "^0.45.4",
     "leaflet": "~1.9.4",
     "leaflet.markercluster": "1.5.3",
     "next": "^15.5.29",

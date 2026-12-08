@@ -83,6 +83,10 @@ gta6-wiki/
 
 **Сайт читает Supabase** (2026-12-03): `lib/content.ts` (server-only, publishable key → RLS отдаёт только опубликованное; кэш `revalidate = 60` с) — `getGuides()`, `getGuide()`, `getMapLocations()`; маппинг строк — `lib/content-map.ts` (тесты `apps/web/test/content-map.test.ts`). Страницы гайдов, категорий, главная, поиск и карта берут данные оттуда; гайды, опубликованные после сборки, рендерятся при первом заходе (ISR). Точки из БД попадают на карту с `href` на гайд. Демо-гайды из `data.ts` показываются, пока `DEMO_CONTENT` не равен `0`. Моками остаются сюжет, персонажи, транспорт, музыка, чек-лист, находки и места gtadb (файлы в репо).
 
+## AI-чат на сайте
+
+Реализовано (2026-12-03). Плавающая кнопка «Спросить AI» на всех страницах `[locale]` (`components/ChatWidget.tsx`; на мобильных — шторка на весь экран; переписка хранится в `sessionStorage` вкладки). `POST /api/chat` (`app/api/chat/route.ts`, Node runtime) → `lib/chat/run.ts`: Claude (`CHAT_MODEL`, по умолчанию `claude-haiku-5-5`) с инструментом `search_site` — поиск по опубликованным гайдам, находкам и местам со страницами (`lib/chat/search.ts`, индекс в `lib/chat/server.ts`, пересобирается раз в 5 мин). Рекомендует только то, что вернул поиск, ссылки — только внутренние (`onlyInternalLinks`), отвечает на языке страницы. Промпт — `lib/chat/prompt.ts` (`CHAT_PROMPT_VERSION`). Лимиты — `lib/chat/limit.ts` + таблица `chat_usage` (миграция `0002`): на посетителя в день (`CHAT_PER_VISITOR_DAILY`, 30; ключ — sha256(IP+день+соль), сам IP не хранится) и на весь сайт (`CHAT_DAILY_LIMIT`, 1000). Без `DATABASE_URL` счётчик в памяти (dev). Без `ANTHROPIC_API_KEY` чат отвечает 503. Выключить — `CHAT_ENABLED=0`. В static export (`make-preview.sh`) `app/api` временно убирается, кнопка скрыта. Тесты — `apps/web/test/chat.test.ts`.
+
 ## Модель данных
 
 Схема — `packages/db/src/schema.ts` (Drizzle), миграции — `packages/db/migrations/` (SQL, проверяются глазами перед `db:migrate`). RLS — отдельная миграция `0001_rls.sql`.
@@ -93,6 +97,7 @@ gta6-wiki/
 - `categories` + `category_translations` (сид из `packages/shared`), `tags` (name jsonb по языкам) + `post_tags`.
 - `topics`: темы для поиска видео (aliases по языкам, status, source_hint — только для нас).
 - `map_locations`: id — постоянный (как в `lib/points.ts`), slug, type, region, x/y (игровые метры), radius_m, title/text (jsonb по языкам), sources, post_id?, status (`draft | published | hidden`).
+- `chat_usage` — счётчики сообщений AI-чата по дням (посетитель = хеш, `global`); только сервер, RLS без политик.
 - `admin_emails` — allowlist для `/admin` (заполняется `pnpm db:seed` из `ADMIN_EMAILS`, через API не меняется). `api_usage` — расход квот по дням (youtube/gemini/claude).
 - **RLS:** аноним и обычный вошедший пользователь читают только опубликованное (посты, их переводы/теги/источники, точки) и справочники; `public.is_admin()` (email из JWT есть в `admin_emails`) — читает и пишет всё, кроме `admin_emails`. Воркер ходит с secret key / `DATABASE_URL` — RLS не действует. Тесты RLS — `packages/db/test/db.test.ts` (PGlite + заглушка схемы `auth`).
 
