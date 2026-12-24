@@ -12,6 +12,12 @@ export function requireEnv(name: string): string {
   return v;
 }
 
+/** Optional numeric setting (run limits); falls back when unset or not a number. */
+export function numEnv(name: string, fallback: number): number {
+  const v = Number(process.env[name]);
+  return process.env[name] && Number.isFinite(v) && v >= 0 ? v : fallback;
+}
+
 /** Model choices can be changed without code edits. GEMINI_MODEL may list fallbacks: "a,b". */
 export const models = {
   gemini: process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.5-flash",

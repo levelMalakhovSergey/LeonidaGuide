@@ -64,13 +64,7 @@ export type VideoMeta = {
   raw: unknown;
 };
 
-export async function fetchVideo(id: string, apiKey: string, fetchImpl: FetchLike = fetch): Promise<VideoMeta | null> {
-  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status&id=${encodeURIComponent(id)}&key=${encodeURIComponent(apiKey)}`;
-  const res = await fetchImpl(url);
-  const body = await res.json();
-  if (!res.ok) throw new Error(`YouTube videos.list failed (${res.status}): ${JSON.stringify(body).slice(0, 300)}`);
-  const item = videosListSchema.parse(body).items[0];
-  if (!item) return null;
+function toMeta(item: z.infer<typeof videosListSchema>["items"][number], raw: unknown): VideoMeta {
   const s = item.snippet;
   const thumbs = s.thumbnails;
   return {
@@ -87,6 +81,51 @@ export async function fetchVideo(id: string, apiKey: string, fetchImpl: FetchLik
     tags: s.tags ?? [],
     isPublic: item.status.privacyStatus === "public",
     embeddable: item.status.embeddable !== false,
-    raw: body,
+    raw,
   };
+}
+
+/** videos.list for up to 50 ids in one call (1 quota unit). Missing ids (deleted videos) are simply absent. */
+export async function fetchVideos(ids: string[], apiKey: string, fetchImpl: FetchLike = fetch): Promise<VideoMeta[]> {
+  if (ids.length === 0) return [];
+  if (ids.length > 50) throw new Error("videos.list accepts at most 50 ids per call");
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status&id=${encodeURIComponent(ids.join(","))}&key=${encodeURIComponent(apiKey)}`;
+  const res = await fetchImpl(url);
+  const body = await res.json();
+  if (!res.ok) throw new Error(`YouTube videos.list failed (${res.status}): ${JSON.stringify(body).slice(0, 300)}`);
+  return videosListSchema.parse(body).items.map((item) => toMeta(item, { items: [item] }));
+}
+
+export async function fetchVideo(id: string, apiKey: string, fetchImpl: FetchLike = fetch): Promise<VideoMeta | null> {
+  return (await fetchVideos([id], apiKey, fetchImpl))[0] ?? null;
+}
+
+const searchListSchema = z.object({
+  items: z.array(z.object({
+    id: z.object({ videoId: z.string().optional() }),
+    snippet: z.object({ title: z.string() }).optional(),
+  })).default([]),
+});
+
+export type SearchOptions = {
+  /** ISO language code, nudges results towards that language. */
+  language?: string;
+  /** Only videos uploaded after this moment. */
+  publishedAfter?: Date;
+  order?: "date" | "relevance" | "viewCount";
+  maxResults?: number;
+};
+
+/** search.list for short videos (100 quota units per call). Returns video ids, newest or most relevant first. */
+export async function searchVideos(query: string, apiKey: string, opts: SearchOptions = {}, fetchImpl: FetchLike = fetch): Promise<string[]> {
+  const p = new URLSearchParams({
+    part: "snippet", type: "video", videoDuration: "short", videoEmbeddable: "true", safeSearch: "none",
+    q: query, order: opts.order ?? "date", maxResults: String(Math.min(opts.maxResults ?? 25, 50)), key: apiKey,
+  });
+  if (opts.language) p.set("relevanceLanguage", opts.language);
+  if (opts.publishedAfter) p.set("publishedAfter", opts.publishedAfter.toISOString().replace(/\.\d{3}Z$/, "Z"));
+  const res = await fetchImpl(`https://www.googleapis.com/youtube/v3/search?${p}`);
+  const body = await res.json();
+  if (!res.ok) throw new Error(`YouTube search.list failed (${res.status}): ${JSON.stringify(body).slice(0, 300)}`);
+  return [...new Set(searchListSchema.parse(body).items.flatMap((i) => (i.id.videoId ? [i.id.videoId] : [])))];
 }

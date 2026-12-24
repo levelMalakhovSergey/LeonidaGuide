@@ -39,6 +39,9 @@ Needs `YOUTUBE_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` and `DATABASE_URL
 ```bash
 pnpm worker:run --video https://youtube.com/shorts/<id>   # → a draft post in the database
 pnpm worker:run --video <id> --force                      # redo a video already processed
+pnpm worker:run --import-topics                            # topics to search for, from the map finds
+pnpm worker:run --discover --dry-run                       # what a batch run would pick up (no LLM calls)
+pnpm worker:run --discover                                 # search → filter → process the queue (also runs twice a day in GitHub Actions)
 ```
 
 ## Admin (`/admin`)

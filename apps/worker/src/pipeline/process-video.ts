@@ -31,7 +31,7 @@ export function mentionsGta6(v: Pick<VideoMeta, "title" | "description" | "tags"
 }
 
 /** Longest video we analyse; Shorts are ≤ 3 min, a little slack for short regular uploads. */
-const MAX_DURATION_SEC = 8 * 60;
+export const MAX_DURATION_SEC = 8 * 60;
 
 export async function processVideo(input: string, deps: Deps, opts: { force?: boolean } = {}): Promise<ProcessResult> {
   const log = deps.log ?? (() => {});
