@@ -46,10 +46,10 @@ const analysis = (over: Partial<VideoAnalysis> = {}): VideoAnalysis => ({
 });
 
 const tr = (title: string) => ({ title, summary: "A free supercar parked in a villa garage.", steps: [{ text: "Go to Flamingo Parkway.", videoSec: 2 }, { text: "Hop the fence.", videoSec: null }] });
-const guide = (topicKey = "free-pegassi-vitello-waning-sands"): GeneratedGuide => ({
+const guide = (topicKey = "free-pegassi-vitello-waning-sands", placeId: string | null = null): GeneratedGuide => ({
   relevant: true, reason: "Clear location and method",
   guide: {
-    category: "vehicles", tags: ["pegassi-vitello", "waning-sands", "free-car"], topicKey,
+    category: "vehicles", tags: ["pegassi-vitello", "waning-sands", "free-car"], topicKey, placeId,
     translations: { ru: tr("Как получить Pegassi Vitello бесплатно"), en: tr("Free Pegassi Vitello in Waning Sands"), pl: tr("Darmowa Pegassi Vitello") },
   },
 });
@@ -111,7 +111,7 @@ describe("processVideo", () => {
     expect((await pg.query(`SELECT 1 FROM post_tags WHERE post_id=$1`, [r.postId])).rows).toHaveLength(3);
     const src = (await pg.query<{ stage: string; is_primary: boolean; prompt_version: string }>(
       `SELECT s.stage, ps.is_primary, s.prompt_version FROM sources s JOIN post_sources ps ON ps.source_id=s.id WHERE ps.post_id=$1`, [r.postId])).rows;
-    expect(src).toEqual([{ stage: "generated", is_primary: true, prompt_version: "analyze.v3+generate.v2" }]);
+    expect(src).toEqual([{ stage: "generated", is_primary: true, prompt_version: "analyze.v3+generate.v3" }]);
 
     // video metadata goes in as data, with "<" escaped so it cannot close our tags
     const content = (parse.mock.calls[0] as unknown as [{ messages: { content: string }[] }])[0].messages[0]!.content;

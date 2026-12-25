@@ -3,7 +3,7 @@ import { categories, categorySlugs, generatedGuideSchema, locales, slugify, vide
 
 const t = (title: string) => ({ title, summary: "Where to find it and how to take it.", steps: [{ text: "Drive to the villa.", videoSec: 3 }] });
 const guide = (over: object = {}) => ({ relevant: true, reason: "clear guide", guide: {
-  category: "vehicles", tags: ["pegassi", "free-car"], topicKey: "free-pegassi-vitello",
+  category: "vehicles", tags: ["pegassi", "free-car"], topicKey: "free-pegassi-vitello", placeId: null,
   translations: { ru: t("Бесплатная Vitello"), en: t("Free Vitello"), pl: t("Darmowa Vitello") }, ...over } });
 
 describe("generatedGuideSchema", () => {

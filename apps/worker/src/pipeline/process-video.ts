@@ -1,6 +1,7 @@
 // One video end to end: YouTube metadata → Gemini report → Claude guide → draft in the DB.
 import type { VideoAnalysis } from "@leonida/shared";
 import type { Db } from "../db";
+import { findPlaceCandidates, loadGazetteer, type GazetteerEntry } from "../places";
 import { promptVersion } from "../prompts";
 import { fetchVideo, parseVideoId, type FetchLike, type VideoMeta } from "../sources/youtube";
 import { analyzeVideo, type GeminiLike } from "./analyze";
@@ -15,6 +16,8 @@ export type Deps = {
   models: { gemini: string; claude: string };
   fetch?: FetchLike;
   log?: (msg: string) => void;
+  /** Place names → coordinates for the guide's map point (defaults to the repo's gtadb places + finds). */
+  gazetteer?: GazetteerEntry[];
   /** Override retry timing (tests). */
   retry?: { sleep?: (ms: number) => Promise<void>; attempts?: number };
 };
@@ -73,11 +76,14 @@ export async function processVideo(input: string, deps: Deps, opts: { force?: bo
     if (!analysis.isGta6) log(`   Gemini is unsure it is GTA VI (${analysis.gameEvidence}); the video is labelled GTA 6, so Claude decides`);
 
     log(`3/4 Claude (${deps.models.claude}) writes the guide in ru/en/pl…`);
-    const g = await generateGuide(deps.claude, deps.models.claude, video, analysis);
+    const candidates = findPlaceCandidates(deps.gazetteer ?? loadGazetteer(), analysis);
+    if (candidates.length) log(`   place candidates: ${candidates.map((c) => c.name).join(", ")}`);
+    const g = await generateGuide(deps.claude, deps.models.claude, video, analysis, candidates);
     await addUsage(deps.db, "claude", g.tokens);
+    if (g.place) log(`   map point: ${g.place.name} (${g.place.kind}, ±${g.place.radiusM} m)`);
 
     log("4/4 saving draft…");
-    return await saveResult(deps.db, video, analysis, g.guide, promptVersion);
+    return await saveResult(deps.db, video, analysis, g.guide, promptVersion, g.place);
   } catch (e) {
     // Keep what we have so the run can be inspected and retried.
     await upsertSource(deps.db, video, { stage: "failed", error: String(e instanceof Error ? e.message : e).slice(0, 1000), analysis, promptVersion });

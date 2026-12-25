@@ -245,6 +245,7 @@
     "primary": "główne",
     "bestFrame": "Najlepsza klatka",
     "mapTitle": "Punkt na mapie",
+    "autoPlaced": "Punkt postawiono automatycznie według „{place}”. Sprawdź miejsce i promień, przeciągnij w razie potrzeby i zapisz — uwaga zniknie.",
     "mapHint": "Kliknij mapę, aby postawić punkt; potem możesz go przeciągnąć.",
     "mapPlaced": "x {x}, y {y} · {region}. Przeciągnij punkt, aby go poprawić.",
     "pointType": "Typ punktu",

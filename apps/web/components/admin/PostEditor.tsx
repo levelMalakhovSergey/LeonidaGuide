@@ -1,5 +1,5 @@
 "use client";
-import { locales, type Locale, type PostStatus } from "@leonida/shared";
+import { guidePointTypeByCategory, locales, type CategorySlug, type Locale, type PostStatus } from "@leonida/shared";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { categoryRowSchema, fmtSec, postFormSchema, postRowSchema, toForm, type PostForm, type PostRow } from "@/lib/admin/schema";
@@ -12,10 +12,9 @@ import type { PickedLocation } from "./LocationPicker";
 // Leaflet touches `window`, so the picker loads only in the browser.
 const LocationPicker = dynamic(() => import("./LocationPicker").then((m) => m.LocationPicker), { ssr: false });
 
-/** Map point type suggested for a new point, by the guide's category. */
-const TYPE_BY_CATEGORY: Record<string, MapPointType> = {
-  vehicles: "vehicles", weapons: "weapons", money: "money", collectibles: "collectibles", business: "money", clubs: "gangs",
-};
+/** Map point type suggested for a new point, by the guide's category (same rule the worker uses). */
+const typeForCategory = (slug: string | undefined): MapPointType =>
+  ((slug && guidePointTypeByCategory[slug as CategorySlug]) ?? "easter-eggs") as MapPointType;
 const locationStatus = (s: PostStatus) => (s === "published" ? "published" : s === "rejected" ? "hidden" : "draft");
 
 const SELECT = "id, slug, status, created_at, category_id, topic_key, cover_image_url, published_at, " +
@@ -49,6 +48,8 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
   const [loc, setLoc] = useState<PickedLocation | null>(null);
   const [savedLoc, setSavedLoc] = useState("null");
   const [locId, setLocId] = useState<string | null>(null);
+  /** The worker placed the point by a place name from the video; cleared once an admin saves it. */
+  const [autoPlaced, setAutoPlaced] = useState<string | null>(null);
   const [catSlugs, setCatSlugs] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
@@ -56,12 +57,12 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
     const [p, c, l] = await Promise.all([
       sb.from("posts").select(SELECT).eq("id", id).maybeSingle(),
       sb.from("categories").select("id, slug, sort_order, category_translations(locale, name)").order("sort_order"),
-      sb.from("map_locations").select("id, type, x, y, radius_m").eq("post_id", id).maybeSingle(),
+      sb.from("map_locations").select("id, type, x, y, radius_m, auto_placed").eq("post_id", id).maybeSingle(),
     ]);
     if (l.data) {
-      const row = l.data as { id: string; type: MapPointType; x: number; y: number; radius_m: number | null };
+      const row = l.data as { id: string; type: MapPointType; x: number; y: number; radius_m: number | null; auto_placed: string | null };
       const v: PickedLocation = { type: row.type, x: row.x, y: row.y, radiusM: row.radius_m };
-      setLoc(v); setSavedLoc(JSON.stringify(v)); setLocId(row.id);
+      setLoc(v); setSavedLoc(JSON.stringify(v)); setLocId(row.id); setAutoPlaced(row.auto_placed);
     }
     if (p.error || !p.data) { setMissing(true); return; }
     const row = postRowSchema.parse(p.data);
@@ -78,7 +79,8 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
 
   useEffect(() => { void load(); }, [load]);
 
-  const dirty = form !== null && (JSON.stringify(form) !== saved || JSON.stringify(loc) !== savedLoc);
+  // An auto-placed point counts as unsaved, so "Save" confirms it.
+  const dirty = form !== null && (JSON.stringify(form) !== saved || JSON.stringify(loc) !== savedLoc || (autoPlaced !== null && loc !== null));
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); };
     window.addEventListener("beforeunload", warn);
@@ -133,14 +135,16 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
         title: Object.fromEntries(locales.map((l) => [l, f.translations[l].title])),
         text: Object.fromEntries(locales.map((l) => [l, f.translations[l].summary])),
         sources: post!.post_sources.flatMap((s) => (s.sources ? [s.sources.url] : [])),
-        post_id: id, status: locationStatus(post!.status),
+        post_id: id, status: locationStatus(post!.status), auto_placed: null,
       }, { onConflict: "id" });
       if (error) { setMsg({ kind: "error", text: t("error", { message: error.message }) }); return false; }
       setLocId(pointId);
+      setAutoPlaced(null);
     } else if (locId) {
       const { error } = await sb.from("map_locations").delete().eq("id", locId);
       if (error) { setMsg({ kind: "error", text: t("error", { message: error.message }) }); return false; }
       setLocId(null);
+      setAutoPlaced(null);
     }
     setSavedLoc(JSON.stringify(loc));
     setForm(f);
@@ -236,7 +240,10 @@ export function PostEditor({ id, userId }: { id: string; userId: string }) {
 
           <section className="mt-2 flex flex-col gap-2">
             <h2 className="text-sm">{t("mapTitle")}</h2>
-            <LocationPicker value={loc} onChange={setLoc} defaultType={TYPE_BY_CATEGORY[catSlugs[form.categoryId] ?? ""] ?? "easter-eggs"} />
+            {autoPlaced && loc && (
+              <p role="status" className="rounded-xl border border-sunset/60 bg-sunset/10 px-3 py-2 text-sm text-sand">{t("autoPlaced", { place: autoPlaced })}</p>
+            )}
+            <LocationPicker value={loc} onChange={setLoc} defaultType={typeForCategory(catSlugs[form.categoryId])} />
           </section>
         </div>
 

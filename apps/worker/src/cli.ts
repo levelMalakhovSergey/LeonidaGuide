@@ -33,6 +33,11 @@ const usage = `Usage:
   pnpm worker:run --discover [--dry-run] [--queue-only] [--max N]
   pnpm worker:run --import-topics | --topics | --add-topic "<title>" [--query "<search phrase>"]`;
 
+// Exit code 13 = Node gave up waiting on a promise nothing could settle (a dropped connection). Say so in plain words.
+process.on("exit", (code) => {
+  if (code === 13) console.error("✗ a request hung with no answer (network connection dropped?) — run the command again");
+});
+
 const db = createDb(requireEnv("DATABASE_URL"));
 
 function pipelineDeps(): Deps {

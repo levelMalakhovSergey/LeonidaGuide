@@ -30,3 +30,21 @@ export async function withRetry<T>(fn: () => Promise<T>, o: RetryOpts = {}): Pro
     }
   }
 }
+
+/** Error for a call that never answered; status 504 so withRetry treats it as temporary. */
+export class TimeoutError extends Error {
+  readonly status = 504;
+  constructor(what: string, ms: number) {
+    super(`${what} did not answer in ${Math.round(ms / 1000)}s`);
+  }
+}
+
+/** Rejects if `p` does not settle in `ms`. The timer also keeps Node alive while waiting: a request whose connection was
+ *  dropped silently (antivirus, router, VPN) otherwise leaves a promise nothing can settle, and Node exits with code 13. */
+export function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new TimeoutError(what, ms)), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}

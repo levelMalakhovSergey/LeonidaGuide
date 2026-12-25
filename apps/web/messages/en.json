@@ -245,6 +245,7 @@
     "primary": "primary",
     "bestFrame": "Best frame",
     "mapTitle": "Point on the map",
+    "autoPlaced": "The point was placed automatically from “{place}”. Check the spot and radius, drag it if needed and save — this note goes away.",
     "mapHint": "Click the map to place the point; drag it to adjust.",
     "mapPlaced": "x {x}, y {y} · {region}. Drag the point to adjust.",
     "pointType": "Point type",

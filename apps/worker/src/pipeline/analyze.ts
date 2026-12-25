@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { videoAnalysisSchema, type VideoAnalysis } from "@leonida/shared";
 import { loadPrompt, PROMPTS } from "../prompts";
-import { errorStatus, isTemporary, withRetry, type RetryOpts } from "../retry";
+import { errorStatus, isTemporary, withRetry, withTimeout, type RetryOpts } from "../retry";
 import type { VideoMeta } from "../sources/youtube";
 
 /** The part of the @google/genai client we use (lets tests pass a fake). */
@@ -22,13 +22,17 @@ const jsonSchema = (() => {
 })();
 
 /** `models` is a comma-separated list: the first is preferred, the rest are fallbacks when it stays overloaded. */
-export async function analyzeVideo(gemini: GeminiLike, models: string, video: VideoMeta, retry: RetryOpts & { log?: (m: string) => void } = {}) {
+/** How long one Gemini call may take (watching a Short usually takes 20–90 s). */
+const TIMEOUT_MS = (Number(process.env.GEMINI_TIMEOUT_SEC) || 240) * 1000;
+
+export async function analyzeVideo(gemini: GeminiLike, models: string, video: VideoMeta, retry: RetryOpts & { log?: (m: string) => void; timeoutMs?: number } = {}) {
+  const timeoutMs = retry.timeoutMs ?? TIMEOUT_MS;
   const list = models.split(",").map((m) => m.trim()).filter(Boolean);
   for (const [i, model] of list.entries()) {
     try {
-      const r = await withRetry(() => analyzeWith(gemini, model, video), {
+      const r = await withRetry(() => withTimeout(analyzeWith(gemini, model, video), timeoutMs, `Gemini ${model}`), {
         ...retry,
-        onRetry: (e, ms) => retry.log?.(`   Gemini ${model} busy (${errorStatus(e)}), retrying in ${Math.round(ms / 1000)}s…`),
+        onRetry: (e, ms) => retry.log?.(`   ${errorStatus(e) === 504 && e instanceof Error ? e.message : `Gemini ${model} busy (${errorStatus(e)})`}, retrying in ${Math.round(ms / 1000)}s…`),
       });
       return { ...r, model };
     } catch (e) {

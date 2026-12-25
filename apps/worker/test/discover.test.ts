@@ -55,7 +55,7 @@ let topicCounter = 0;
 const guide = (): GeneratedGuide => {
   const t = (title: string) => ({ title, summary: "Where the car is.", steps: [{ text: "Drive to the docks.", videoSec: 1 }] });
   const n = ++topicCounter;
-  return { relevant: true, reason: "ok", guide: { category: "vehicles", tags: ["car"], topicKey: `car-${n}`, translations: { ru: t(`Машина ${n}`), en: t(`Car spot ${n}`), pl: t(`Auto ${n}`) } } };
+  return { relevant: true, reason: "ok", guide: { category: "vehicles", tags: ["car"], topicKey: `car-${n}`, placeId: null, translations: { ru: t(`Машина ${n}`), en: t(`Car spot ${n}`), pl: t(`Auto ${n}`) } } };
 };
 
 /** searches: query → ids; videos: everything videos.list knows. */

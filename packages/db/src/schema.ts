@@ -157,6 +157,8 @@ export const mapLocations = pgTable("map_locations", {
   sources: jsonb("sources").$type<string[]>().notNull().default([]),
   postId: uuid("post_id").references(() => posts.id, { onDelete: "set null" }),
   status: locationStatusEnum("status").notNull().default("draft"),
+  /** Set when the worker placed the point by a place name from the video ("Waning Sands (area)"); cleared once an admin saves it. */
+  autoPlaced: text("auto_placed"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [

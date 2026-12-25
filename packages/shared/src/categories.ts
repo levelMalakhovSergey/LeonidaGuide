@@ -21,3 +21,9 @@ export type Platform = (typeof platforms)[number];
 
 export const topicStatuses = ["new", "searching", "covered", "no_video"] as const;
 export type TopicStatus = (typeof topicStatuses)[number];
+
+/** Map point type (the "guides" group of the public map) a guide of this category gets by default. */
+export const guidePointTypeByCategory: Record<CategorySlug, string> = {
+  money: "money", vehicles: "vehicles", clubs: "gangs", business: "money", weapons: "weapons",
+  character: "easter-eggs", missions: "easter-eggs", "easter-eggs": "easter-eggs", collectibles: "collectibles",
+};

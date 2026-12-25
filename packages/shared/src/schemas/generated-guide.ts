@@ -19,6 +19,8 @@ export const guideBodySchema = z.object({
   /** Short English key of the topic ("bigfoot-grassrivers", "free-pegassi-vitello"), used to merge duplicate guides. */
   topicKey: z.string().regex(kebab).max(60),
   translations: z.object({ ru: translation, en: translation, pl: translation }),
+  /** id from <place_candidates> where the guide's object is (the worker puts the map point there), or null. */
+  placeId: z.string().max(80).nullable().describe("id of the place candidate where the thing the guide is about is located, or null"),
 });
 
 /** What Claude returns for one source: a verdict, and a guide in all three site languages when it is relevant.

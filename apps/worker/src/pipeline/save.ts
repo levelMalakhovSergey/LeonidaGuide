@@ -1,11 +1,12 @@
 // Step "save": store the source, then either merge it into an existing post on the same topic or create a draft.
 import { and, eq, ne, sql } from "drizzle-orm";
 import { schema } from "@leonida/db";
-import { locales, slugify, type GeneratedGuide, type VideoAnalysis } from "@leonida/shared";
+import { guidePointTypeByCategory, locales, slugify, type GeneratedGuide, type GuideBody, type VideoAnalysis } from "@leonida/shared";
+import type { PlaceCandidate } from "../places";
 import type { Db } from "../db";
 import type { VideoMeta } from "../sources/youtube";
 
-const { categories, postSources, postTags, postTranslations, posts, sources, tags, apiUsage } = schema;
+const { categories, mapLocations, postSources, postTags, postTranslations, posts, sources, tags, apiUsage } = schema;
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -38,11 +39,26 @@ async function uniqueSlug(tx: Tx, base: string) {
 
 export type SaveResult =
   | { kind: "skipped"; sourceId: string; reason: string }
-  | { kind: "merged"; sourceId: string; postId: string; slug: string }
-  | { kind: "created"; sourceId: string; postId: string; slug: string };
+  | { kind: "merged"; sourceId: string; postId: string; slug: string; point?: string }
+  | { kind: "created"; sourceId: string; postId: string; slug: string; point?: string };
+
+/** The guide's point on the map as a draft (published together with the post), unless the post has one already. */
+async function autoPlacePoint(tx: Tx, postId: string, slug: string, g: GuideBody, place: PlaceCandidate, videoUrl: string) {
+  const [has] = await tx.select({ id: mapLocations.id }).from(mapLocations).where(eq(mapLocations.postId, postId)).limit(1);
+  if (has) return undefined;
+  const label = `${place.name} (${place.kind})`;
+  await tx.insert(mapLocations).values({
+    id: `p-${postId}`, slug, type: guidePointTypeByCategory[g.category], region: place.region, x: place.x, y: place.y,
+    radiusM: place.radiusM,
+    title: Object.fromEntries(locales.map((l) => [l, g.translations[l].title])) as Record<(typeof locales)[number], string>,
+    text: Object.fromEntries(locales.map((l) => [l, g.translations[l].summary])) as Record<(typeof locales)[number], string>,
+    sources: [videoUrl], postId, status: "draft", autoPlaced: label,
+  }).onConflictDoNothing();
+  return label;
+}
 
 /** Saves the outcome of analysis + generation for one video, in one transaction. */
-export async function saveResult(db: Db, v: VideoMeta, analysis: VideoAnalysis, result: GeneratedGuide, promptVersion: string): Promise<SaveResult> {
+export async function saveResult(db: Db, v: VideoMeta, analysis: VideoAnalysis, result: GeneratedGuide, promptVersion: string, place: PlaceCandidate | null = null): Promise<SaveResult> {
   return db.transaction(async (tx) => {
     const base = { analysis, promptVersion, processedAt: new Date(), error: null };
     if (!result.relevant || !result.guide) {
@@ -57,7 +73,8 @@ export async function saveResult(db: Db, v: VideoMeta, analysis: VideoAnalysis, 
       .where(and(eq(posts.topicKey, g.topicKey), ne(posts.status, "rejected"))).limit(1);
     if (existing) {
       await tx.insert(postSources).values({ postId: existing.id, sourceId: s.id, isPrimary: false }).onConflictDoNothing();
-      return { kind: "merged", sourceId: s.id, postId: existing.id, slug: existing.slug };
+      const point = place ? await autoPlacePoint(tx, existing.id, existing.slug, g, place, v.url) : undefined;
+      return { kind: "merged", sourceId: s.id, postId: existing.id, slug: existing.slug, ...(point && { point }) };
     }
 
     const [cat] = await tx.select({ id: categories.id }).from(categories).where(eq(categories.slug, g.category));
@@ -78,7 +95,8 @@ export async function saveResult(db: Db, v: VideoMeta, analysis: VideoAnalysis, 
       const [tag] = await tx.insert(tags).values({ slug: t }).onConflictDoUpdate({ target: tags.slug, set: { slug: t } }).returning({ id: tags.id });
       await tx.insert(postTags).values({ postId, tagId: tag!.id }).onConflictDoNothing();
     }
-    return { kind: "created", sourceId: s.id, postId, slug };
+    const point = place ? await autoPlacePoint(tx, postId, slug, g, place, v.url) : undefined;
+    return { kind: "created", sourceId: s.id, postId, slug, ...(point && { point }) };
   });
 }
 
