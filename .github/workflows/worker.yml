@@ -1,0 +1,61 @@
+# Ingestion worker: twice a day finds new GTA 6 guide Shorts and turns them into drafts for /admin.
+# Secrets (Settings → Secrets and variables → Actions → Secrets): DATABASE_URL (Supabase *pooler* URL —
+# GitHub runners have no IPv6, the direct db.<ref>.supabase.co host will not connect), YOUTUBE_API_KEY,
+# GEMINI_API_KEY, ANTHROPIC_API_KEY.
+# Optional variables (same page → Variables): WORKER_MAX_VIDEOS, WORKER_DAILY_VIDEOS, WORKER_QUERIES_PER_RUN,
+# WORKER_TOPICS_PER_RUN, YOUTUBE_DAILY_BUDGET, GEMINI_MODEL, CLAUDE_MODEL.
+name: worker
+
+on:
+  schedule:
+    - cron: "17 7,19 * * *" # 08:17 and 20:17 in Kraków (winter time)
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Videos to process this run (Gemini + Claude)"
+        default: "10"
+      mode:
+        description: "full = search + process; queue-only = process what is queued; dry-run = search and filter only"
+        type: choice
+        options: [full, queue-only, dry-run]
+        default: full
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter worker...
+      - name: Discover and process
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+          WORKER_MAX_VIDEOS: ${{ inputs.max || vars.WORKER_MAX_VIDEOS }}
+          WORKER_DAILY_VIDEOS: ${{ vars.WORKER_DAILY_VIDEOS }}
+          WORKER_QUERIES_PER_RUN: ${{ vars.WORKER_QUERIES_PER_RUN }}
+          WORKER_TOPICS_PER_RUN: ${{ vars.WORKER_TOPICS_PER_RUN }}
+          YOUTUBE_DAILY_BUDGET: ${{ vars.YOUTUBE_DAILY_BUDGET }}
+          MODE: ${{ inputs.mode || 'full' }}
+        run: |
+          case "$MODE" in
+            queue-only) pnpm worker:run --discover --queue-only ;;
+            dry-run)    pnpm worker:run --discover --dry-run ;;
+            *)          pnpm worker:run --discover ;;
+          esac
